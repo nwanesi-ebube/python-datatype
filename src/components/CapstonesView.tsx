@@ -1,24 +1,34 @@
-import React, { Suspense, lazy, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, FolderGit2, Play, RotateCcw, Send, Terminal } from 'lucide-react';
 import { CAPSTONE_PROJECTS } from '../data/stage8';
 import { executePythonGenerator } from '../engine/interpreter';
 import { EngineStepYield } from '../types/lab';
 
 const CodeEditor = lazy(() => import('./CodeEditor').then((m) => ({ default: m.CodeEditor })));
+const Part2CapstonesView = lazy(() =>
+  import('./part2/Part2CapstonesView').then((m) => ({ default: m.Part2CapstonesView }))
+);
 
 interface CapstonesViewProps {
+  initialPart?: 1 | 2;
   completedIds: string[];
   onCompleteCapstone: (capstoneId: string) => void;
   onRunInTheatre: (code: string) => void;
 }
 
 export const CapstonesView: React.FC<CapstonesViewProps> = ({
+  initialPart = 1,
   completedIds,
   onCompleteCapstone,
   onRunInTheatre,
 }) => {
+  const [partTab, setPartTab] = useState<1 | 2>(initialPart);
   const [selectedId, setSelectedId] = useState<string>(CAPSTONE_PROJECTS[0].id);
   const project = CAPSTONE_PROJECTS.find((c) => c.id === selectedId) ?? CAPSTONE_PROJECTS[0];
+
+  useEffect(() => {
+    setPartTab(initialPart);
+  }, [initialPart]);
 
   const [codes, setCodes] = useState<Record<string, string>>(() =>
     Object.fromEntries(CAPSTONE_PROJECTS.map((p) => [p.id, p.code]))
@@ -109,11 +119,51 @@ export const CapstonesView: React.FC<CapstonesViewProps> = ({
               Capstones: Build &amp; Play Real Python Programs
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl">
-              Combine dicts, lists, sets, tuples, loops, and interactive input() in three complete mini-applications.
+              Build and test Part 1 interactive foundations or unlock Naija Market Trader 2.0 combining all 20 Part 2 modules.
             </p>
+          </div>
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+            <button
+              type="button"
+              onClick={() => setPartTab(1)}
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                partTab === 1
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Part 1 Capstones (3)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPartTab(2)}
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                partTab === 2
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Market Trader 2.0 &amp; Part 2
+            </button>
           </div>
         </div>
 
+        {partTab === 2 ? (
+          <Suspense
+            fallback={
+              <div className="p-8 text-center text-xs text-[var(--text-muted)]">
+                Loading Market Trader 2.0 workspace…
+              </div>
+            }
+          >
+            <Part2CapstonesView
+              completedIds={completedIds}
+              onCompleteCapstone={onCompleteCapstone}
+              onRunInTheatre={onRunInTheatre}
+            />
+          </Suspense>
+        ) : (
+          <>
         {/* Project Selector */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           {CAPSTONE_PROJECTS.map((p) => {
@@ -273,6 +323,8 @@ export const CapstonesView: React.FC<CapstonesViewProps> = ({
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </div>
   );

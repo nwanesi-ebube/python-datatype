@@ -13,7 +13,14 @@ export const PYTHON_BUILTINS = [
   'list', 'tuple', 'range', 'dict', 'set', 'frozenset', 'bytes', 'bytearray',
   'len', 'type', 'id', 'abs', 'round', 'divmod', 'pow',
   'min', 'max', 'sum', 'sorted', 'reversed', 'zip', 'enumerate', 'map', 'filter',
-  'isinstance', 'repr', 'ord', 'chr', 'hex', 'bin', 'oct', 'open', 'dir', 'help',
+  'any', 'all', 'next', 'iter', 'callable', 'super', 'object', 'property', 'classmethod', 'staticmethod',
+  'isinstance', 'issubclass', 'hasattr', 'getattr', 'setattr', 'repr', 'ord', 'chr', 'hex', 'bin', 'oct',
+  'open', 'dir', 'help', 'format',
+  'BaseException', 'Exception', 'ArithmeticError', 'ZeroDivisionError',
+  'LookupError', 'IndexError', 'KeyError', 'OSError', 'FileNotFoundError',
+  'FileExistsError', 'IsADirectoryError', 'PermissionError', 'UnicodeDecodeError',
+  'ValueError', 'TypeError', 'NameError', 'AttributeError',
+  'AssertionError', 'RuntimeError', 'ImportError', 'ModuleNotFoundError', 'StopIteration',
 ] as const;
 
 export interface NameCheckResult {
@@ -232,6 +239,61 @@ export function translatePythonError(errorType: string, message: string, line: n
         friendlyTitle: `That type doesn't have that tool (line ${line})`,
         friendlyReason: `${message}. Different data types carry different methods and attributes.`,
         hint: 'Use the Method Explorer or check type() in the Memory panel to see which methods belong to this data type.',
+      };
+    }
+    case 'RecursionError': {
+      return {
+        errorType,
+        message,
+        line,
+        friendlyTitle: `Too many nested function calls on line ${line}`,
+        friendlyReason: `Python stopped because a function kept calling itself without reaching a stopping point (${message}).`,
+        hint: 'Check your base case (the if-condition that returns without calling the function again) and make sure each step gets closer to it.',
+      };
+    }
+    case 'AssertionError': {
+      return {
+        errorType,
+        message,
+        line,
+        friendlyTitle: `Check failed at assert on line ${line}`,
+        friendlyReason: message ? `An assert statement expected True, but got False: ${message}` : 'An assert statement evaluated to False.',
+        hint: 'Inspect the variables right before the assert line to see why the condition was False.',
+      };
+    }
+    case 'FileNotFoundError': {
+      return {
+        errorType,
+        message,
+        line,
+        friendlyTitle: `Could not find that virtual file (line ${line})`,
+        friendlyReason: `${message}. Check the Files tab in the bottom panel to see what files exist in your workspace.`,
+        hint: 'Use mode="w" to create a brand-new file, or double-check the folder and filename spelling.',
+      };
+    }
+    case 'ModuleNotFoundError': {
+      return {
+        errorType,
+        message,
+        line,
+        friendlyTitle: `Package or module not available (line ${line})`,
+        friendlyReason: `${message}. Check spelling or see the Terminal tab to simulate installing it.`,
+        hint: 'This offline simulator supports standard modules (math, datetime, re, json, csv, statistics, collections, functools, itertools, pathlib) and simulated numpy/pandas/requests/bs4/flask.',
+      };
+    }
+    case 'RuntimeError': {
+      const isLoopStop = message.toLowerCase().includes('never end') || message.toLowerCase().includes('steps');
+      return {
+        errorType,
+        message,
+        line,
+        friendlyTitle: isLoopStop
+          ? `Your loop may never end (paused safely at line ${line})`
+          : `Execution stopped on line ${line}`,
+        friendlyReason: message,
+        hint: isLoopStop
+          ? 'Make sure your while-loop condition eventually becomes False (for example, update a counter or use break).'
+          : 'Check your loop or control flow carefully.',
       };
     }
     default:

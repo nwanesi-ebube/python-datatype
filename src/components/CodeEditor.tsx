@@ -61,6 +61,7 @@ const METHOD_COMPLETIONS = [
   'startswith()', 'endswith()', 'find()', 'isdigit()', 'isalpha()',
   'append()', 'extend()', 'insert()', 'remove()', 'pop()', 'clear()', 'copy()', 'sort()', 'reverse()',
   'get()', 'keys()', 'values()', 'items()', 'update()', 'add()', 'discard()', 'union()', 'intersection()',
+  'group()', 'strftime()', 'read()', 'write()', 'readlines()', 'json()', 'find_all()', 'select()', 'mean()', 'head()',
 ];
 
 function pythonCompletions(context: CompletionContext) {
@@ -89,7 +90,7 @@ function pythonCompletions(context: CompletionContext) {
   };
 }
 
-const MOBILE_SYMBOLS = ['Tab', ':', '(', ')', '[', ']', '{', '}', '"', "'", '=', '_', '#', ',', '.'];
+const MOBILE_SYMBOLS = ['Tab', ':', '(', ')', '[', ']', '{', '}', '"', "'", '=', '_', '#', ',', '.', '|', '\\', '/', '*', '+', '-', '<', '>', '@'];
 
 export const CodeEditor: React.FC<CodeEditorProps> = ({
   value,

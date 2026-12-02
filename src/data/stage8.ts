@@ -570,16 +570,134 @@ export const LAB_BADGES: BadgeDefinition[] = [
     category: 'Mastery',
     check: (p) => p.xp >= 300,
   },
+  {
+    id: 'badge-p2-flow-control',
+    title: 'Flow & Functions Architect',
+    description: 'Complete 6+ Part 2 lessons across Conditionals, Loops, Functions, and Unpacking (M1–M5).',
+    category: 'Curriculum',
+    check: (p) =>
+      p.completedLessons.filter((id) => /^p2-m0[1-5]-/.test(id)).length >= 6,
+  },
+  {
+    id: 'badge-p2-functional',
+    title: 'Comprehensions & Decorators Pro',
+    description: 'Complete 6+ lessons across Comprehensions, Higher-Order Functions, Closures, and Error Handling (M6–M10).',
+    category: 'Curriculum',
+    check: (p) =>
+      p.completedLessons.filter((id) => /^p2-m0[6-9]-|^p2-m10-/.test(id)).length >= 6,
+  },
+  {
+    id: 'badge-p2-systems',
+    title: 'Systems & OOP Engineer',
+    description: 'Complete 6+ lessons across Dates, Regex, Files, Classes, pip, and venv (M11–M16).',
+    category: 'Curriculum',
+    check: (p) =>
+      p.completedLessons.filter((id) => /^p2-m1[1-6]-/.test(id)).length >= 6,
+  },
+  {
+    id: 'badge-p2-data-web',
+    title: 'Data & Web Integrator',
+    description: 'Complete 6+ lessons across NumPy, pandas, Web Scraping, and APIs (M17–M20).',
+    category: 'Curriculum',
+    check: (p) =>
+      p.completedLessons.filter((id) => /^p2-m(1[7-9]|20)-/.test(id)).length >= 6,
+  },
+  {
+    id: 'badge-p2-daily-hero',
+    title: 'Daily Challenge Streak',
+    description: 'Complete at least one Part 2 Daily Challenge round.',
+    category: 'Games',
+    check: (p) => (p.dailyChallengeDates?.length ?? 0) >= 1,
+  },
+  {
+    id: 'badge-p2-games-champion',
+    title: 'Part 2 Arcade Explorer',
+    description: 'Score points in 5 or more different Part 2 mini-games.',
+    category: 'Games',
+    check: (p) =>
+      Object.entries(p.gameHighScores).filter(([k, v]) => k.startsWith('p2g-') && v > 0).length >= 5,
+  },
+  {
+    id: 'badge-p2-market-trader-2',
+    title: 'Market Trader 2.0 Master',
+    description: 'Complete the integrated Naija Market Trader 2.0 Part 2 Capstone.',
+    category: 'Capstones',
+    check: (p) => p.completedLessons.includes('cap2-market-trader-2'),
+  },
+  {
+    id: 'badge-p2-optional-capstone',
+    title: 'Applied Data Specialist',
+    description: 'Complete either School Data Hub or Weather Dashboard optional capstone.',
+    category: 'Capstones',
+    check: (p) =>
+      p.completedLessons.includes('cap2-school-data-hub') ||
+      p.completedLessons.includes('cap2-weather-dashboard'),
+  },
+  {
+    id: 'badge-xp-1000',
+    title: '1000 XP Python in Action',
+    description: 'Reach 1,000+ total XP across Part 1 and Part 2.',
+    category: 'Mastery',
+    check: (p) => p.xp >= 1000,
+  },
+  {
+    id: 'badge-p2-practice-25',
+    title: 'Workshop Regular',
+    description: 'Solve 25+ exercises across Part 2 Practice Banks.',
+    category: 'Mastery',
+    check: (p) => (p.exerciseSolvedIds ?? []).filter((id) => id.startsWith('p2e-')).length >= 25,
+  },
+  {
+    id: 'badge-p2-checkpoint-pass',
+    title: 'Checkpoint Qualifier',
+    description: 'Score 70%+ on any Part 2 Module Checkpoint quiz.',
+    category: 'Mastery',
+    check: (p) =>
+      Object.entries(p.checkpointScores ?? {}).some(
+        ([key, pct]) => key !== 'part2-final-review' && pct >= 70
+      ),
+  },
+  {
+    id: 'badge-p2-final-review',
+    title: 'Part 2 Final Graduate',
+    description: 'Score 70%+ on the 20-question End-of-Part-2 Final Review.',
+    category: 'Mastery',
+    check: (p) => (p.checkpointScores?.['part2-final-review'] ?? 0) >= 70,
+  },
 ];
 
-export const GAME_LEADERBOARD_META: Array<{ id: string; title: string; maxTypical: number }> = [
-  { id: 'name-police', title: 'Variable Name Police', maxTypical: 200 },
-  { id: 'print-perfect', title: 'Print Perfect', maxTypical: 100 },
-  { id: 'input-detective', title: 'Input Detective', maxTypical: 120 },
-  { id: 'type-sorter', title: 'Type Sorter', maxTypical: 180 },
-  { id: 'method-match', title: 'Method Match', maxTypical: 180 },
-  { id: 'predict-duel', title: 'Predict Duel', maxTypical: 150 },
-  { id: 'bug-hunter', title: 'Bug Hunter', maxTypical: 160 },
+export const GAME_LEADERBOARD_META: Array<{ id: string; title: string; maxTypical: number; part?: 1 | 2; moduleCode?: string }> = [
+  { id: 'name-police', title: 'Variable Name Police', maxTypical: 200, part: 1 },
+  { id: 'print-perfect', title: 'Print Perfect', maxTypical: 100, part: 1 },
+  { id: 'input-detective', title: 'Input Detective', maxTypical: 120, part: 1 },
+  { id: 'type-sorter', title: 'Type Sorter', maxTypical: 180, part: 1 },
+  { id: 'method-match', title: 'Method Match', maxTypical: 180, part: 1 },
+  { id: 'predict-duel', title: 'Predict Duel', maxTypical: 150, part: 1 },
+  { id: 'bug-hunter', title: 'Bug Hunter', maxTypical: 160, part: 1 },
+  { id: 'p2g-condition-maze', title: 'Condition Maze', maxTypical: 90, part: 2, moduleCode: 'M1' },
+  { id: 'p2g-loop-runner', title: 'Loop Runner', maxTypical: 90, part: 2, moduleCode: 'M2' },
+  { id: 'p2g-off-by-one', title: 'Off-by-one Hunter', maxTypical: 90, part: 2, moduleCode: 'M2' },
+  { id: 'p2g-function-factory', title: 'Function Factory', maxTypical: 90, part: 2, moduleCode: 'M3' },
+  { id: 'p2g-pack-unpack', title: 'Pack and Unpack', maxTypical: 90, part: 2, moduleCode: 'M4' },
+  { id: 'p2g-zip-race', title: 'Zip Race', maxTypical: 90, part: 2, moduleCode: 'M5' },
+  { id: 'p2g-comp-conveyor', title: 'Comprehension Conveyor', maxTypical: 90, part: 2, moduleCode: 'M6' },
+  { id: 'p2g-pipeline-builder', title: 'Pipeline Builder', maxTypical: 90, part: 2, moduleCode: 'M7' },
+  { id: 'p2g-closure-vault', title: 'Closure Vault', maxTypical: 90, part: 2, moduleCode: 'M8' },
+  { id: 'p2g-decorator-dress', title: 'Decorator Dress-Up', maxTypical: 90, part: 2, moduleCode: 'M8' },
+  { id: 'p2g-error-detective', title: 'Error Detective', maxTypical: 90, part: 2, moduleCode: 'M9' },
+  { id: 'p2g-safety-net', title: 'Safety Net Catcher', maxTypical: 90, part: 2, moduleCode: 'M10' },
+  { id: 'p2g-time-traveller', title: 'Time Traveller', maxTypical: 90, part: 2, moduleCode: 'M11' },
+  { id: 'p2g-regex-hunter', title: 'Regex Hunter', maxTypical: 100, part: 2, moduleCode: 'M12' },
+  { id: 'p2g-file-clerk', title: 'File Cabinet Clerk', maxTypical: 90, part: 2, moduleCode: 'M13' },
+  { id: 'p2g-class-builder', title: 'Class Builder', maxTypical: 90, part: 2, moduleCode: 'M14' },
+  { id: 'p2g-pip-shop', title: 'Pip Shop Challenge', maxTypical: 90, part: 2, moduleCode: 'M15' },
+  { id: 'p2g-room-keeper', title: 'Room Keeper', maxTypical: 90, part: 2, moduleCode: 'M16' },
+  { id: 'p2g-stats-lab', title: 'Stats Lab', maxTypical: 90, part: 2, moduleCode: 'M17' },
+  { id: 'p2g-numpy-grid', title: 'NumPy Grid', maxTypical: 90, part: 2, moduleCode: 'M17' },
+  { id: 'p2g-pandas-detective', title: 'Pandas Detective', maxTypical: 90, part: 2, moduleCode: 'M18' },
+  { id: 'p2g-scraper-safari', title: 'Scraper Safari', maxTypical: 120, part: 2, moduleCode: 'M19' },
+  { id: 'p2g-api-postman', title: 'API Postman', maxTypical: 120, part: 2, moduleCode: 'M20' },
+  { id: 'p2g-endpoint-builder', title: 'Endpoint Builder', maxTypical: 90, part: 2, moduleCode: 'M20' },
 ];
 
 export function evaluateUnlockedBadges(progress: UserProgress): string[] {

@@ -1,21 +1,46 @@
-import { PyObjectSnapshot, PyTypeName } from '../types/lab';
+import { PyObjectSnapshot, PyTypeName, TracebackFrame } from '../types/lab';
 
 export class PyError extends Error {
   errorType: string;
   line: number;
+  capturedTraceback?: TracebackFrame[];
+  excClass?: PyClassVal;
 
-  constructor(errorType: string, message: string, line = 1) {
+  constructor(errorType: string, message: string, line = 1, excClass?: PyClassVal) {
     super(message);
     this.errorType = errorType;
     this.line = line;
+    this.excClass = excClass;
   }
+}
+
+export interface PyParamDef {
+  name: string;
+  defaultObj?: PyObj;
+  isStarArgs?: boolean;
+  isKwArgs?: boolean;
+  kwOnly?: boolean;
 }
 
 export interface PyFunctionVal {
   name: string;
   params: string[];
-  body: unknown[]; // ASTStmt[]
+  paramDefs?: PyParamDef[];
+  body: unknown[]; // StmtNode[] or ExprNode
+  isLambda?: boolean;
+  isGenerator?: boolean;
   closure: Map<string, PyObj>;
+  enclosingEnvs?: Array<Map<string, PyObj>>;
+  freeVars?: string[];
+  decorators?: string[];
+  wrappedName?: string;
+  docstring?: string;
+  isProperty?: boolean;
+  setterFn?: PyObj;
+  isClassMethod?: boolean;
+  isStaticMethod?: boolean;
+  ownerClass?: PyClassVal;
+  nativeCall?: (args: PyObj[], kwargs: Record<string, PyObj>, line: number) => PyObj;
 }
 
 export interface PyBuiltinVal {
@@ -38,6 +63,88 @@ export interface PyModuleVal {
   attrs: Record<string, PyObj>;
 }
 
+export interface PyClassVal {
+  name: string;
+  bases: PyClassVal[];
+  methods: Map<string, PyObj>;
+  classAttrs: Map<string, PyObj>;
+  isDataclass?: boolean;
+  fields?: string[];
+  nativeConstruct?: (args: PyObj[], kwargs: Record<string, PyObj>, line: number) => PyObj;
+}
+
+export interface PyInstanceVal {
+  cls: PyClassVal;
+  attrs: Map<string, PyObj>;
+  nativeData?: unknown;
+}
+
+export interface PyGeneratorVal {
+  items: PyObj[];
+  index: number;
+  label: string;
+}
+
+export interface PyDateTimeVal {
+  kind: 'datetime' | 'date' | 'time';
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+  tzName?: string;
+}
+
+export interface PyTimeDeltaVal {
+  days: number;
+  seconds: number;
+  totalSeconds: number;
+}
+
+export interface PyMatchVal {
+  pattern: string;
+  text: string;
+  matchedText: string;
+  start: number;
+  end: number;
+  groups: Array<string | null>;
+  namedGroups: Record<string, string | null>;
+}
+
+export interface PyFileIOVal {
+  path: string;
+  mode: string;
+  lines: string[];
+  cursor: number;
+  buffer: string;
+  closed: boolean;
+}
+
+export interface PyNdArrayVal {
+  shape: number[];
+  data: number[];
+  dtype: string;
+}
+
+export interface PySeriesVal {
+  name: string;
+  index: Array<string | number>;
+  data: Array<string | number | boolean | null>;
+  dtype: string;
+}
+
+export interface PyDataFrameVal {
+  columns: string[];
+  rows: Array<Record<string, string | number | boolean | null>>;
+}
+
+export interface PyExceptionVal {
+  errorType: string;
+  message: string;
+  excClass?: PyClassVal;
+}
+
 export type PyValue =
   | number
   | boolean
@@ -50,6 +157,17 @@ export type PyValue =
   | PyFunctionVal
   | PyBuiltinVal
   | PyModuleVal
+  | PyClassVal
+  | PyInstanceVal
+  | PyGeneratorVal
+  | PyDateTimeVal
+  | PyTimeDeltaVal
+  | PyMatchVal
+  | PyFileIOVal
+  | PyNdArrayVal
+  | PySeriesVal
+  | PyDataFrameVal
+  | PyExceptionVal
   | Uint8Array;
 
 export class PyObj {
@@ -194,6 +312,94 @@ export class MemoryHeap {
 
   makeModule(name: string, attrs: Record<string, PyObj>): PyObj {
     const obj = new PyObj(this.allocId(), 'module', { name, attrs }, false);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeNativeFn(
+    name: string,
+    nativeCall: (args: PyObj[], kwargs: Record<string, PyObj>, line: number) => PyObj
+  ): PyObj {
+    const obj = new PyObj(
+      this.allocId(),
+      'function',
+      { name, params: [], body: [], closure: new Map(), nativeCall },
+      false
+    );
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeClass(cls: PyClassVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'class', cls, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeInstance(inst: PyInstanceVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'instance', inst, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeGenerator(items: PyObj[], label = '<genexpr>'): PyObj {
+    const obj = new PyObj(this.allocId(), 'generator', { items, index: 0, label }, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeDateTime(val: PyDateTimeVal): PyObj {
+    const obj = new PyObj(this.allocId(), val.kind, val, false);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeTimeDelta(days: number, seconds = 0): PyObj {
+    const totalSeconds = days * 86400 + seconds;
+    const normDays = Math.floor(totalSeconds / 86400);
+    const normSecs = totalSeconds - normDays * 86400;
+    const obj = new PyObj(
+      this.allocId(),
+      'timedelta',
+      { days: normDays, seconds: normSecs, totalSeconds },
+      false
+    );
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeMatch(m: PyMatchVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'Match', m, false);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeFileIO(f: PyFileIOVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'FileIO', f, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeNdArray(data: number[], shape: number[], dtype = 'float64'): PyObj {
+    const obj = new PyObj(this.allocId(), 'ndarray', { data, shape, dtype }, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeSeries(val: PySeriesVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'Series', val, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeDataFrame(val: PyDataFrameVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'DataFrame', val, true);
+    this.objects.set(obj.id, obj);
+    return obj;
+  }
+
+  makeException(errorType: string, message: string, excClass?: PyClassVal): PyObj {
+    const obj = new PyObj(this.allocId(), 'exception', { errorType, message, excClass }, false);
     this.objects.set(obj.id, obj);
     return obj;
   }
@@ -359,6 +565,83 @@ export function pyRepr(obj: PyObj, depth = 0): string {
       const fn = obj.val as PyFunctionVal | PyBuiltinVal;
       return `<function ${fn.name}>`;
     }
+    case 'module': {
+      const m = obj.val as PyModuleVal;
+      return `<module '${m.name}'>`;
+    }
+    case 'class': {
+      const c = obj.val as PyClassVal;
+      return `<class '${c.name}'>`;
+    }
+    case 'instance': {
+      const inst = obj.val as PyInstanceVal;
+      const nd = inst.nativeData as { kind?: string; path?: string } | undefined;
+      if (nd?.kind === 'pathlib_path') {
+        return `Path('${String(nd.path ?? '')}')`;
+      }
+      const fields = Array.from(inst.attrs.entries())
+        .slice(0, 6)
+        .map(([k, v]) => `${k}=${pyRepr(v, depth + 1)}`)
+        .join(', ');
+      if (inst.cls.isDataclass) {
+        return `${inst.cls.name}(${fields})`;
+      }
+      return `<${inst.cls.name}${fields ? `(${fields})` : ' object'}>`;
+    }
+    case 'generator': {
+      const g = obj.val as PyGeneratorVal;
+      return `<generator ${g.label} (${g.index}/${g.items.length})>`;
+    }
+    case 'exception': {
+      const ex = obj.val as PyExceptionVal;
+      return `${ex.errorType}('${ex.message}')`;
+    }
+    case 'date': {
+      const d = obj.val as PyDateTimeVal;
+      return `${String(d.year).padStart(4, '0')}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
+    }
+    case 'time': {
+      const d = obj.val as PyDateTimeVal;
+      return `${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}:${String(d.second).padStart(2, '0')}`;
+    }
+    case 'datetime': {
+      const d = obj.val as PyDateTimeVal;
+      const tz = d.tzName ? ` [${d.tzName}]` : '';
+      return `${String(d.year).padStart(4, '0')}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')} ${String(d.hour).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}:${String(d.second).padStart(2, '0')}${tz}`;
+    }
+    case 'timedelta': {
+      const td = obj.val as PyTimeDeltaVal;
+      return `${td.days} days, ${td.seconds}s`;
+    }
+    case 'Match': {
+      const m = obj.val as PyMatchVal;
+      return `<re.Match object; span=(${m.start}, ${m.end}), match='${m.matchedText}'>`;
+    }
+    case 'FileIO': {
+      const f = obj.val as PyFileIOVal;
+      return `<TextIOWrapper name='${f.path}' mode='${f.mode}'${f.closed ? ' closed' : ''}>`;
+    }
+    case 'ndarray': {
+      const arr = obj.val as PyNdArrayVal;
+      if (arr.shape.length === 2) {
+        const [rows, cols] = arr.shape;
+        const rowStrs: string[] = [];
+        for (let r = 0; r < rows; r++) {
+          rowStrs.push('[' + arr.data.slice(r * cols, (r + 1) * cols).join(', ') + ']');
+        }
+        return `array([${rowStrs.join(', ')}])`;
+      }
+      return `array([${arr.data.join(', ')}])`;
+    }
+    case 'Series': {
+      const s = obj.val as PySeriesVal;
+      const preview = s.data.slice(0, 6).map((v, i) => `${s.index[i]}: ${v}`).join(', ');
+      return `Series(${s.name ? `'${s.name}', ` : ''}[${preview}${s.data.length > 6 ? ', ...' : ''}])`;
+    }
+    case 'DataFrame': {
+      const df = obj.val as PyDataFrameVal;
+      return `<DataFrame (${df.rows.length} rows × ${df.columns.length} cols): [${df.columns.join(', ')}]>`;
+    }
     default:
       return String(obj.val);
   }
@@ -366,6 +649,38 @@ export function pyRepr(obj: PyObj, depth = 0): string {
 
 export function pyStr(obj: PyObj): string {
   if (obj.type === 'str') return String(obj.val);
+  if (obj.type === 'exception') {
+    return (obj.val as PyExceptionVal).message || (obj.val as PyExceptionVal).errorType;
+  }
+  if (obj.type === 'instance') {
+    const inst = obj.val as PyInstanceVal;
+    const nd = inst.nativeData as { kind?: string; path?: string } | undefined;
+    if (nd?.kind === 'pathlib_path') {
+      return String(nd.path ?? '');
+    }
+  }
+  if (obj.type === 'DataFrame') {
+    const df = obj.val as PyDataFrameVal;
+    if (df.columns.length === 0) return 'Empty DataFrame';
+    const previewRows = df.rows.slice(0, 10);
+    const colWidths = df.columns.map((c) => {
+      const cellMax = previewRows.reduce((m, r) => {
+        const s = r[c] === null || r[c] === undefined ? 'NaN' : String(r[c]);
+        return Math.max(m, s.length);
+      }, c.length);
+      return Math.min(20, cellMax + 2);
+    });
+    const header = '   ' + df.columns.map((c, i) => c.padEnd(colWidths[i])).join(' ');
+    const body = previewRows.map((r, rIdx) => {
+      const cells = df.columns.map((c, i) => {
+        const raw = r[c] === null || r[c] === undefined ? 'NaN' : String(r[c]);
+        return raw.slice(0, 19).padEnd(colWidths[i]);
+      });
+      return `${String(rIdx).padEnd(2)} ${cells.join(' ')}`;
+    });
+    if (df.rows.length > 10) body.push(`... (${df.rows.length} rows total)`);
+    return [header, ...body].join('\n');
+  }
   return pyRepr(obj);
 }
 
@@ -416,11 +731,56 @@ export function pyEquals(a: PyObj, b: PyObj): boolean {
     }
     return true;
   }
+  if (a.type === 'timedelta' && b.type === 'timedelta') {
+    return (a.val as PyTimeDeltaVal).totalSeconds === (b.val as PyTimeDeltaVal).totalSeconds;
+  }
+  if (a.type === 'datetime' && b.type === 'datetime') {
+    const da = a.val as PyDateTimeVal;
+    const db = b.val as PyDateTimeVal;
+    const isAwareA = Boolean(da.tzName);
+    const isAwareB = Boolean(db.tzName);
+    if (isAwareA !== isAwareB) return false;
+    const offsets: Record<string, number> = { UTC: 0, 'Etc/UTC': 0, 'Europe/London': 0, 'Africa/Lagos': 60, 'Europe/Paris': 60, 'America/New_York': -300, 'America/Los_Angeles': -480, 'Asia/Tokyo': 540 };
+    const offA = da.tzName ? (offsets[da.tzName] ?? 0) * 60000 : 0;
+    const offB = db.tzName ? (offsets[db.tzName] ?? 0) * 60000 : 0;
+    const msA = Date.UTC(da.year, da.month - 1, da.day, da.hour, da.minute, da.second) - offA;
+    const msB = Date.UTC(db.year, db.month - 1, db.day, db.hour, db.minute, db.second) - offB;
+    return msA === msB;
+  }
+  if (a.type === 'date' || a.type === 'time') {
+    return pyRepr(a) === pyRepr(b);
+  }
+  if (a.type === 'ndarray' && b.type === 'ndarray') {
+    const na = a.val as PyNdArrayVal;
+    const nb = b.val as PyNdArrayVal;
+    return na.shape.join(',') === nb.shape.join(',') && na.data.length === nb.data.length && na.data.every((v, i) => v === nb.data[i]);
+  }
+  if (a.type === 'class' && b.type === 'class') {
+    return (a.val as PyClassVal).name === (b.val as PyClassVal).name;
+  }
+  if (a.type === 'instance' && b.type === 'instance') {
+    const ia = a.val as PyInstanceVal;
+    const ib = b.val as PyInstanceVal;
+    if (ia.cls.isDataclass && ib.cls.isDataclass && ia.cls.name === ib.cls.name) {
+      const fNames = ia.cls.fields ?? Array.from(ia.attrs.keys());
+      return fNames.every((fname) => {
+        const va = ia.attrs.get(fname);
+        const vb = ib.attrs.get(fname);
+        return va !== undefined && vb !== undefined && pyEquals(va, vb);
+      });
+    }
+  }
   return false;
 }
 
 export function pyToPreview(obj: PyObj): unknown {
   if (obj.type === 'int' || obj.type === 'float' || obj.type === 'bool' || obj.type === 'str' || obj.type === 'NoneType') {
+    return obj.val;
+  }
+  if (obj.type === 'DataFrame') {
+    return obj.val;
+  }
+  if (obj.type === 'ndarray') {
     return obj.val;
   }
   return pyRepr(obj);

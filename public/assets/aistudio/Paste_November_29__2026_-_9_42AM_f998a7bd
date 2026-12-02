@@ -1,0 +1,212 @@
+# PYTHON DATA TYPES LAB, PART 2: "PYTHON IN ACTION"
+(Extend the existing app in this same project. Do NOT start a new project.)
+
+## 0. CONTEXT AND RULES
+The app already exists. Part 1 contains: variables, print(), input(), all data types, the conversion/operations/mutability labs, mini-games, the Market Trader capstone and exercise banks. It uses the Scenario Theatre lesson engine, the built-in Python-subset interpreter, collapsible panels, appearance settings, PWA/offline support, progress tracking, a GitHub Pages deployment (relative base path, HashRouter) and a Tauri desktop wrapper.
+
+RULES:
+- Do NOT rebuild or change Part 1. Variables, print() and input() are already covered there (Modules A, B and C). Reuse them: add short "Refresher" links from Part 2 lessons back to them, and keep using print() and input() in examples.
+- Add a new menu section "Part 2: Python in Action" with the 20 modules below.
+- Reuse and extend the existing lesson engine, interpreter, memory view, console, progress system, game system and question bank. Do not duplicate them.
+- Same design, tone (friendly British English), Nigerian everyday contexts, and warm, respectful feedback. Never call a learner "wrong" or a "failure".
+- Do not break: the GitHub Pages build, the Tauri desktop build, offline use, or any Part 1 behaviour.
+
+## 1. THE 20 MODULES (in this order)
+1 Conditionals | 2 Loops (while and for) | 3 Functions (def and lambda) | 4 Packing and unpacking | 5 enumerate and zip | 6 List comprehension | 7 Higher-order functions | 8 Closures and decorators | 9 Python type errors | 10 Exception handling | 11 Date and time | 12 Regular expressions | 13 File handling | 14 Classes and objects | 15 Python package manager (pip) | 16 Virtual environments | 17 Statistics and NumPy | 18 pandas | 19 Web scraping | 20 APIs: using and building them
+
+## 2. SHARED ENGINE UPGRADES
+2.1 Interpreter (extend the built-in TypeScript one). It must support: if/elif/else, match-case, while, for with else, break/continue/pass; def with positional, keyword, default, *args, **kwargs and keyword-only parameters; return; lambda; list/dict/set comprehensions and generator expressions; closures with nonlocal and global; decorators (including with arguments); functools (wraps, reduce, partial, lru_cache); try/except/else/finally/raise/assert and custom exceptions; the with statement; classes (init, methods, inheritance, super, dunder methods, property, classmethod, staticmethod, basic dataclass); and simulated modules: math, random, datetime, time, zoneinfo, calendar, re, os, os.path, pathlib, json, csv, statistics, itertools, functools, collections, logging, plus simulated third-party numpy, pandas, requests, bs4 (BeautifulSoup) and flask/fastapi.
+The execution trace must now also record: call-stack frames, LEGB scopes, closure cells, loop-iteration state, the exception propagation path and the decorator wrapping chain.
+Safety: a step/time limit with a friendly "your loop may never end" message and a Stop button; a RecursionError message that mirrors real Python.
+Full Python mode (Pyodide) stays OPTIONAL: when online it may load numpy, pandas and the re module for exact fidelity, lazy-loaded and cached. The built-in engine is the default and must be complete offline.
+
+2.2 Shared visual components (build once, reuse everywhere):
+- Call-stack visualiser; scope and closure inspector
+- Flowchart/decision-tree animator that highlights the path taken
+- Iteration timeline
+- Virtual terminal (simulated command line for pip, venv and python commands; toggle between Windows CMD/PowerShell and macOS/Linux; history and hints)
+- Virtual file system backed by IndexedDB (folder tree, file viewer/editor, import a real file from the device, export a file back; it never touches the real disk automatically)
+- Mock web and API sandbox (bundled mock websites and mock APIs, an in-app mini-browser with view-source, a DOM inspector, and a request/response inspector)
+- Data table viewer (arrays and DataFrames with animated cell, row and column highlights)
+- Built-in chart renderer (line, bar, histogram, scatter, box plot)
+- Regex match highlighter
+
+2.3 HONESTY RULE: a browser cannot run a real server, install real packages, open arbitrary websites or read the disk. Every simulated feature must carry a clear "Simulated" badge with a one-line explanation, behave as faithfully as possible to real Python, and show an "In real Python..." note wherever it differs.
+
+## 3. LESSON PATTERN
+Use the same Scenario Theatre pattern as Part 1 (story scene, code with highlighted line, narration bar, inspector view, console, step controls, predict mode, edit and re-run, "Where is this used?", "Common mistakes"). Every module also has: a Real-life Scenario event timeline, an Explorer of cards where relevant, a "Try it yourself" playground, a mini-game and exercises.
+
+## 4. MODULE SPECIFICATIONS
+
+### M1 CONDITIONALS
+Concepts: if, if-else, if-elif-else, nested if; comparison and logical operators; chained comparisons (0 <= x < 100); truthy/falsy conditions; in, is, is None; ternary expression; match-case; short-circuit evaluation; mistakes (= vs ==, indentation, comparing str with int, float equality).
+Visual and scenario: a WAEC-style grade calculator, a traffic light, loan eligibility and a school-fees discount. The decision flowchart lights up the path taken. "What-if" sliders (score, age, balance) change the path live. Short-circuit demo greys out skipped conditions.
+Mini-game: "Condition Maze".
+
+### M2 LOOPS
+Concepts: while (condition check, counters, accumulators, sentinel loops, validation loops, infinite loops and how to stop them); for over lists, strings, dicts (keys, values, items), ranges, sets and tuples; range with step and reverse; break, continue, pass, loop-else; nested loops (multiplication table, patterns); off-by-one lab; the danger of modifying a list while looping; while-vs-for chooser.
+Visual and scenario: school roll call (for), ATM PIN with 3 tries (while), filling a water tank. "Loop Theatre" shows each iteration as a frame with the loop variable, the body and the state, with an iteration timeline. Nested loops fill a grid cell by cell.
+Mini-games: "Loop Runner", "Off-by-one Hunter".
+
+### M3 FUNCTIONS (def and lambda)
+Concepts: defining vs calling; parameters vs arguments; return vs print; multiple return values; default and keyword arguments; docstrings; type hints (brief); LEGB scope and the global keyword; the mutable-default trap; recursion (factorial, countdown); side effects vs pure functions. lambda: syntax, when to use, with sorted(key=), min/max, map/filter, lambda vs def, limits.
+Visual: a "Function Machine" (input hopper -> processing -> output chute) using a tuck-shop till; call stack pushes and pops frames; the scope inspector shows the LEGB layers; recursion as stacked boxes.
+Mini-game: "Function Factory".
+
+### M4 PACKING AND UNPACKING
+Concepts: tuple/list unpacking; star unpacking (first, *middle, last); *args and **kwargs; unpacking in calls f(*list), f(**dict); merging dicts and lists with * and **; swapping; unpacking in for loops (for k, v in d.items()); nested unpacking; ignoring values with _; errors (too many or not enough values).
+Visual: a "Suitcase" metaphor (items packed into a suitcase, unpacked onto labelled shelves; *args collects arguments).
+Mini-game: "Pack and Unpack".
+
+### M5 enumerate AND zip
+Concepts: enumerate (start=, vs range(len())); zip (parallel iteration, unequal lengths, zip_longest, strict=True, unzipping with zip(*), dict(zip())); sorting one list by another; combining enumerate and zip; lazy iterators that run out after one use.
+Visual and scenario: class register (names + scores), podium positions, a "Zipper" animation joining two lines of learners.
+Mini-game: "Zip Race".
+
+### M6 LIST COMPREHENSION
+Concepts: a loop compressed; syntax anatomy (expression, for, if); conditional expression inside; nested loops and matrices; dict and set comprehensions; generator expression vs list; readability and when NOT to use one; converting a loop to a comprehension and back.
+Visual: a "Conveyor-belt factory" with a filter gate, a transformer and an output basket; a loop and its comprehension step side by side.
+Scenario: scores to grades, filtering pass marks, naira to dollars.
+Mini-game: "Comprehension Conveyor".
+
+### M7 HIGHER-ORDER FUNCTIONS
+Concepts: functions as values; passing and returning functions; map, filter, reduce; sorted/min/max with key; any/all; functools.partial; composition; map/filter vs comprehensions.
+Visual: an "Assembly line" where every station is a function; trace one value through map -> filter -> reduce; function objects shown as tool cards handed to other functions.
+Scenario: market sales pipeline (apply discount -> keep items above N5,000 -> total).
+Mini-game: "Pipeline Builder".
+
+### M8 CLOSURES AND DECORATORS
+Closures: inner functions, free variables, a "backpack" metaphor, nonlocal, counter factory, private state, the late-binding loop gotcha, closure cells in the scope inspector.
+Decorators: @ syntax animated as func = decorator(func); the wrapper pattern with *args and **kwargs; functools.wraps; decorators with arguments; stacking order; built-in decorators (@property, @staticmethod, @classmethod previews); uses: timing, logging, access control, caching (lru_cache), retry, validation.
+Visual: "Gift wrapping" (before -> original -> after), and a "Security checkpoint" version for access control; show the wrapping layers and the call chain.
+Scenario: a school gate logging visitors, admin-only grade editing.
+Mini-games: "Closure Vault", "Decorator Dress-Up".
+
+### M9 PYTHON TYPE ERRORS
+Concepts: what TypeError means; the anatomy of a traceback with an interactive labelled traceback (read from the bottom up); the most common TypeErrors (str + int, wrong number of arguments, unsupported operand types, unhashable list as dict key, 'NoneType' is not subscriptable after a forgotten return, calling a non-function, mixing types in sorting); how to tell look-alike errors apart (ValueError, NameError, AttributeError, IndexError, KeyError, ZeroDivisionError, SyntaxError, IndentationError); defensive tools (type(), isinstance(), type hints and why Python does not enforce them at runtime).
+Visual: an "Error Museum" (each exhibit is a bug with its traceback; click the culprit line and fix it) and a "Type Collision" animation of two incompatible types failing to connect.
+Mini-game: "Error Detective".
+
+### M10 EXCEPTION HANDLING
+Concepts: try/except, specific exceptions, multiple excepts, except (A, B), as e, else, finally, raise, re-raise, custom exceptions, the exception hierarchy tree (interactive), assert, with as a safe-closing tool, logging basics, patterns (validation loop, retry with a limit, safe file open, safe division), bad practice (bare except, swallowing errors).
+Visual: a "Safety Net" (the program is a performer on a wire; on an exception the flow drops into the matching except net; colour-code which of try/except/else/finally run; show propagation up the call stack).
+Scenario: ATM withdrawal, school-fees payment, reading student records.
+Mini-game: "Safety Net Catcher".
+
+### M11 DATE AND TIME
+Concepts: datetime (date, time, datetime, timedelta); arithmetic and comparison; strftime and strptime with a FORMAT BUILDER (%Y %m %d %H %M %S %A %B %p %j); ISO format; time.time(), sleep, perf_counter; time zones with zoneinfo (UTC, Africa/Lagos, Europe/London, America/New_York); aware vs naive datetimes; calendar (month view, leap years); common errors.
+Visual: an interactive calendar and clocks that animate as code runs, a timedelta timeline bar, and a world time-zone strip with day/night.
+Scenario: exam countdown, library due dates and fines, age calculator, lesson reminders.
+Mini-game: "Time Traveller".
+
+### M12 REGULAR EXPRESSIONS
+Concepts: the re module; raw strings; search vs match vs fullmatch; findall, finditer, sub (including with a function), split, compile; flags; match objects (group, groups, span); named groups (?P<name>...); anchors; classes (\d \w \s . []); quantifiers (* + ? {n,m}); greedy vs lazy; alternation; backreferences; lookahead and lookbehind (advanced); escaping; catastrophic backtracking (brief).
+Visual: a REGEX LAB with a live tester (text + pattern, matches highlighted live), plain-English hover explanations for every token (for example \d{4} = exactly four digits), a step-through of how the engine moves along the text, colour-coded groups and a cheat sheet. Translate Python-specific syntax so results match real Python.
+Scenario: validate Nigerian phone numbers (080/081/090/070 and +234), emails and exam registration numbers; extract prices with the naira sign; clean messy names; find dates in text.
+Mini-game: "Regex Hunter".
+
+### M13 FILE HANDLING
+Concepts: open(); modes (r, w, a, x, r+, b, t); encoding; read, readline, readlines; looping over a file; write and writelines; the with statement; the file pointer (seek, tell) animated; os and os.path (exists, join, listdir, mkdir, remove, rename); pathlib basics; csv (reader, writer, DictReader, DictWriter); json (dump, load, dumps, loads; dict <-> JSON); errors (FileNotFoundError, PermissionError, IsADirectoryError, UnicodeDecodeError); best practices.
+Implementation: the virtual file system from section 2.2.
+Visual: a "File Cabinet" (drawers = folders, papers = files). The pointer is a bookmark moving through the lines; write mode wipes old content while append adds at the end; a mode-chooser flowchart.
+Scenario: student records, attendance log, saving game progress, reading a CSV of results.
+Mini-game: "File Cabinet Clerk".
+
+### M14 CLASSES AND OBJECTS
+Concepts: blueprint vs object; __init__ and self; instance vs class attributes; methods; __str__ and __repr__; dunder methods (__len__, __eq__, __lt__, __add__); encapsulation (_protected, __private); @property with a setter; @classmethod; @staticmethod; inheritance, super(), overriding, polymorphism; multiple inheritance and MRO (brief); composition (has-a vs is-a); isinstance/issubclass; dataclasses (brief); common errors (forgetting self, missing arguments, mutable class attributes).
+Visual: "Blueprint -> Factory": each call stamps out an object card with its own attributes in the memory view; an animated inheritance family tree; the method-lookup path (object -> class -> parent) highlighted; encapsulation as a locked cabinet.
+Scenario: a school system (Student, Teacher, Classroom), a bank account, game characters, library books.
+Mini-game: "Class Builder".
+
+### M15 PYTHON PACKAGE MANAGER (pip)
+Concepts: modules vs packages vs libraries; standard library vs third party; PyPI as the "app store for Python"; pip install / uninstall / list / show / freeze / install -r requirements.txt; version pins (==, >=, ~=); upgrades; python -m pip; dependencies and the dependency tree; errors ("pip is not recognised", permissions, version conflicts); safety (typosquatting, trusted packages only); a short card on conda, uv and poetry.
+Implementation: the virtual terminal with a bundled catalogue of about 30 popular packages (numpy, pandas, requests, beautifulsoup4, flask, fastapi, matplotlib, pytest and so on) with versions and sizes; animated download, install and dependency resolution; "Simulated" badge; no real installs.
+Visual: a "Pip Shop" market of packages; installing sends a package from PyPI into the learner's toolbox (site-packages) while the dependency tree grows.
+Scenario: setting up a project to analyse school results.
+Mini-game: "Pip Shop Challenge".
+
+### M16 VIRTUAL ENVIRONMENTS
+Concepts: why they exist (project A needs one version, project B another); python -m venv; folder structure; activation on Windows (CMD and PowerShell: .\venv\Scripts\activate, including the PowerShell execution-policy error and its fix) and macOS/Linux (source venv/bin/activate); the (venv) prompt prefix; deactivate; installing inside an environment; pip freeze > requirements.txt; recreating an environment elsewhere; .gitignore for venv; .env files and secrets (never commit them); a brief card on conda environments.
+Implementation: the same virtual terminal with the Windows and macOS/Linux toggle.
+Visual: "Separate Rooms" (each project is a room with its own toolbox; activating steps into the room; packages in one room are invisible in another) and a conflict demo where two projects need different pandas versions.
+Scenario: two school apps with different requirements; sharing a project through requirements.txt.
+Mini-game: "Room Keeper".
+
+### M17 STATISTICS AND NUMPY
+statistics module: mean, median, mode, multimode, variance, pvariance, stdev, pstdev, quantiles, correlation, linear_regression. Link to the maths curriculum (mean, median, mode, range, quartiles, standard deviation) and show the working visually (sorted list, middle element highlighted).
+NumPy: why NumPy (speed, vectorisation); arrays vs lists; array, zeros, ones, arange, linspace, full, eye, random (with seed); dtype, shape, ndim, size, reshape, flatten; 1D and 2D indexing and slicing; boolean masks; vectorised arithmetic; broadcasting (animated); aggregation with axis (sum, mean, min, max, std, cumsum, with axis=0/1 animation); sorting; where; concatenate/stack; dot and matrix multiplication; transpose; basic linalg (inv, det); common errors (shape mismatch).
+Implementation: a built-in lightweight NumPy-compatible engine for a clearly listed subset (works offline), with optional Full Python (Pyodide + NumPy) when online and a "Subset" notice for unsupported functions.
+Visual: arrays as grids, slicing highlights the selected cells, broadcasting shows the smaller array stretching, axis aggregation collapses rows or columns, and charts are drawn by the built-in chart renderer.
+Scenario: class test scores, rainfall or temperature data, football league statistics, market prices.
+Mini-games: "Stats Lab", "NumPy Grid".
+
+### M18 pandas
+Concepts: Series and DataFrame; creating from dict, list and CSV; read_csv and to_csv in the virtual file system; head, tail, shape, info, describe, dtypes; selecting columns; loc and iloc; boolean filtering and query; sorting; adding, removing and renaming columns; apply with lambda; missing values (isna, fillna, dropna); duplicates; value_counts; groupby with agg; pivot_table (basic); merge, join, concat; .str and .dt accessors; simple plots through the built-in charts; common errors (KeyError on column names, dtype problems).
+Implementation: a lightweight DataFrame engine for a clearly listed subset (offline), with optional Full Python (Pyodide + pandas) online and a "Subset" notice.
+Visual: a spreadsheet-like table viewer where every operation animates its effect (rows fade for a filter, columns slide for a select, groups collapse for groupby, tables slide together for merge) with before/after side by side.
+Scenario: a school results spreadsheet (Maths, English, Computer scores for 30 learners), weekly market sales, an attendance log.
+Mini-game: "Pandas Detective".
+
+### M19 WEB SCRAPING
+Concepts: what scraping is and when an API is better. ETHICS AND LAW FIRST: robots.txt, terms of service, rate limiting with time.sleep, identifying yourself, no personal or private or paywalled data, copyright, prefer official APIs. HTML structure (tags, attributes, classes, ids, the DOM tree); requests.get and status codes; BeautifulSoup (parser, find, find_all, select, select_one, get_text, attrs, parent/children/siblings); CSS selectors; scraping tables, lists, links and pagination; cleaning scraped text (strip, regex); saving to CSV, DataFrame or JSON; error handling (timeouts, missing elements, None checks); JavaScript-rendered sites (Selenium/Playwright, conceptual only).
+Implementation: NO real websites are fetched. Bundle 4 to 5 mock websites ("Naija Market Prices" with a table, "School News" with articles and pagination, "Job Board", "Football Results", and one deliberately messy page for cleaning), shown in the in-app mini-browser with View Source, a DOM tree inspector and a CSS selector tester. Include a robots.txt in each mock site that the learner must read first. Simulated requests and BeautifulSoup for a clearly listed subset.
+Visual: split view of rendered page | HTML source | DOM tree; hovering code highlights the elements it selects; a scraper character "walks" the DOM tree; results flow into a table.
+Mini-game: "Scraper Safari" (collect the right data; lose points for ignoring robots.txt or hammering the server).
+
+### M20 APIs: USING AND BUILDING
+PART A, USING APIs: what an API is (a restaurant waiter analogy); client and server; HTTP methods (GET, POST, PUT, PATCH, DELETE); URLs, query parameters, headers; status codes (200, 201, 400, 401, 403, 404, 429, 500) in a plain-English table; JSON (json.loads, dumps, response.json()); the requests library (get, post, params=, headers=, json=, timeout=, raise_for_status); API keys and tokens (never hard-code secrets, use environment variables); rate limits and pagination; error handling and retries; reading API documentation; REST.
+PART B, BUILDING APIs: what a server does; Flask-style and FastAPI-style routing; @app.route / @app.get / @app.post (link back to decorators); path and query parameters; JSON request bodies; JSON responses with status codes; validation (simple checks, a brief Pydantic intro); CRUD for a Students API using an in-memory "database"; error responses (404, 400); CORS (idea only); auto-generated docs (OpenAPI/Swagger: generate a mini docs page from the learner's routes); versioning and API-key authentication; testing; deployment (conceptual).
+Implementation: a VIRTUAL SERVER inside the app. The learner writes Flask-style or FastAPI-style code, the app registers the routes, and an in-app API TESTER (method, URL, headers, body, Send) sends simulated requests and shows status, headers, JSON and timing. Bundle mock public APIs (weather, naira/dollar/pound exchange rates, a school directory) with realistic delays and occasional 429 and 500 errors for practising error handling. State clearly in the app: a browser cannot open real network ports, so this simulates a real server; in real Python you would run flask or uvicorn.
+Visual: a request-journey animation (client -> internet -> server -> route handler -> database -> response back), each hop labelled, status codes stamped on the reply; a route-table panel; a collapsible JSON viewer.
+Scenario: a school results API (GET /students, GET /students/12, POST, PUT, DELETE), a naira exchange-rate checker, a weather app.
+Mini-games: "API Postman", "Endpoint Builder".
+
+## 5. GAMES
+- Every module's mini-game plugs into the existing game system (levels, XP, badges, streaks, daily challenge, local leaderboard).
+- CAPSTONE "NAIJA MARKET TRADER 2.0" extends the Part 1 capstone and unlocks one feature per module: conditionals (price and haggling rules), loops (day cycle and market rounds), functions (buy, sell, haggle), packing/unpacking (functions that return several values), enumerate/zip (inventory display and price lists), comprehensions (affordable goods), higher-order functions (sorting and discount pipelines), closures and decorators (a logging decorator and a per-trader counter), exception handling (invalid commands, not enough money), date and time (a game calendar with market days), regex (parse commands such as "buy 3 yam"), file handling (save and load the game as JSON), classes (Trader, Item, Market, Inventory with inheritance), pip and venv (a project set-up checklist and requirements.txt), statistics/NumPy/pandas (an end-of-game sales report with charts), web scraping (read prices from a mock price site) and APIs (fetch a mock exchange rate; expose the leaderboard through a small API the learner writes).
+- The learner can export the finished game as a .py file with a requirements.txt through the app's export buttons.
+- Optional mini-capstones (choose one): "School Data Hub" (pandas + files + APIs) or "Weather Dashboard" (APIs + datetime + statistics).
+
+## 6. EXERCISES
+- Use the same exercise system as Part 1 and add: debug-the-traceback, regex-writing (tested against matching and non-matching samples), terminal-command exercises (type the right pip/venv commands), API-request exercises (compose the right request in the tester), and DataFrame/NumPy output prediction.
+- Questions must be scenario-based and test reasoning, understanding of context and application of concepts, NOT plain recall.
+- Every question uses a different real-life context from every other question. IMPORTANT: first scan the existing Part 1 question bank, list the contexts already used, and do NOT reuse them. Keep a context registry across all modules so contexts never repeat. Fresh context ideas: hospital queue, farm produce, airline booking, football transfer window, cinema tickets, bus routes, church choir roster, phone credit and data bundles, bakery orders, weather station, library fines, power-supply outage log, school bus tracking, e-commerce returns, ride-hailing, wedding planning, mobile money transfers, poultry farm, cooking recipes, exam-timetable clashes, pharmacy stock.
+- Per module: at least 12 multiple-choice, 5 theory, 6 coding or practical and 4 debugging questions, shuffled each attempt.
+- Feedback explains the reasoning for the correct answer and why each distractor is tempting but not right. Three levels of hints, unlimited retries, and a model answer with marking points for theory questions.
+- Add an end-of-module checkpoint (10 mixed questions) and an end-of-Part-2 review. Frame progress around growth, never judgement.
+
+## 7. TEACHING MODE, APPEARANCE AND PROGRESS
+- Extend Teaching Mode to all new modules: one concept per screen, answers hidden until revealed, "pause and ask the class" prompts, and a printable one-page summary or cheat sheet per module (regex, pip/venv commands, NumPy, pandas, HTTP status codes).
+- The existing appearance settings (colour schemes, text size, density, animation speed, reduce-motion, narration) apply to every new screen.
+- Progress, XP and badges integrate with the existing system; the export/import JSON must include Part 2.
+
+## 8. SCREEN FIT AND PANELS
+- Keep the existing layout: collapsible left menu, centre stage, right inspector, bottom console, phone bottom tab bar, no page-level scrolling, safe-area insets.
+- New tools (virtual terminal, file system, mock browser, API tester, data table viewer) must be tabs inside the existing panels, collapsible, and usable on phones as tabs or bottom sheets. Wide tables and code scroll inside their own containers.
+- The phone symbol row gains: : ( ) [ ] { } " ' = _ # , . | \ / * + - < > @ and a Tab key.
+
+## 9. OFFLINE, GITHUB PAGES AND DESKTOP COMPATIBILITY
+- Everything runs offline from first launch with the built-in engines. Mock sites, mock APIs, the package catalogue and sample datasets are bundled, compressed and lazy-loaded per module.
+- Do NOT break: the relative base path, HashRouter, the service worker (update the precache for new modules, keep the first load small by lazy-loading each module), the Tauri desktop build (no new servers, no absolute URLs, no CDN; tell me if the CSP needs a change), or the GitHub workflows.
+- New dependencies must be added to package.json, bundled locally and installable on a clean Linux and Windows runner. Avoid heavy native dependencies. Tell me how much size each stage adds.
+- The web build must keep passing: no TypeScript errors, correct import-path casing, no unused-import errors.
+
+## 10. QUALITY BAR
+No placeholder content; every listed concept works. Simulated parts are labelled honestly. Smooth 60fps animation. Accessible (keyboard, ARIA, contrast, captions for animations). Consistent design. No console errors.
+
+## 11. BUILD ORDER (IMPORTANT)
+Build ONLY the stage I ask for, then stop and wait for me to say "continue". At the start of each stage, say in two lines what you will add; at the end, list the files changed.
+- Stage 0: audit of the existing project, the plan to reuse and extend it, and the Part 2 menu and module registry (no lesson content yet).
+- Stage 1: engine upgrades (interpreter and traces) and the shared visual components.
+- Stage 2: Modules 1-2 (conditionals, loops).
+- Stage 3: Modules 3-5 (functions, packing and unpacking, enumerate and zip).
+- Stage 4: Modules 6-8 (comprehensions, higher-order functions, closures and decorators).
+- Stage 5: Modules 9-11 (type errors, exception handling, date and time).
+- Stage 6: Modules 12-13 (regex, file handling).
+- Stage 7: Module 14 (classes and objects).
+- Stage 8: Modules 15-16 (pip, virtual environments) with the virtual terminal.
+- Stage 9: Modules 17-18 (statistics and NumPy, pandas).
+- Stage 10: Modules 19-20 (web scraping, APIs).
+- Stage 11: mini-games and the Market Trader 2.0 capstone.
+- Stage 12: exercise banks for all modules, progress, Teaching Mode, final polish, and a regression check of offline use, GitHub Pages and the desktop build.
+Start with Stage 0 now.

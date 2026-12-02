@@ -15,6 +15,11 @@ export const DEFAULT_PROGRESS: UserProgress = {
   badges: [],
   savedCode: {},
   gameHighScores: {},
+  dailyChallengeDates: [],
+  leaderboardEntries: [],
+  playerAlias: 'Lagos Coder',
+  exerciseSolvedIds: [],
+  checkpointScores: {},
   settings: {
     theme: 'light',
     textSize: 'M',
@@ -133,6 +138,11 @@ function mergeProgress(partial: Partial<UserProgress>): UserProgress {
     badges: Array.isArray(partial.badges) ? partial.badges : [],
     savedCode: partial.savedCode ?? {},
     gameHighScores: partial.gameHighScores ?? {},
+    dailyChallengeDates: Array.isArray(partial.dailyChallengeDates) ? partial.dailyChallengeDates : [],
+    leaderboardEntries: Array.isArray(partial.leaderboardEntries) ? partial.leaderboardEntries : [],
+    playerAlias: typeof partial.playerAlias === 'string' && partial.playerAlias.trim() ? partial.playerAlias : 'Lagos Coder',
+    exerciseSolvedIds: Array.isArray(partial.exerciseSolvedIds) ? partial.exerciseSolvedIds : [],
+    checkpointScores: partial.checkpointScores && typeof partial.checkpointScores === 'object' ? partial.checkpointScores : {},
   };
 }
 

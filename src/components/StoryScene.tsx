@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { motion } from 'motion/react';
 import { LessonDefinition, TraceStep } from '../types/lab';
+
+const Part2Scenes = lazy(() =>
+  import('./part2/Part2Scenes').then((m) => ({ default: m.Part2Scenes }))
+);
 
 interface StorySceneProps {
   lesson: LessonDefinition;
@@ -1086,6 +1090,16 @@ export const StoryScene: React.FC<StorySceneProps> = ({
               </g>
             );
           })()}
+
+          {lesson.sceneType.startsWith('p2-') && (
+            <Suspense fallback={null}>
+              <Part2Scenes
+                sceneType={lesson.sceneType}
+                currentStep={currentStep}
+                reduceMotion={reduceMotion}
+              />
+            </Suspense>
+          )}
 
           {/* Right Side of SVG: Live Name-Tag -> Memory-Object Arrows! */}
           <g transform="translate(296, 16)">

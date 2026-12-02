@@ -41,6 +41,7 @@ import { MODULE_D2_LESSONS } from './data/moduleD2';
 import { MODULE_D3_LESSONS } from './data/moduleD3';
 import { MODULE_D4_LESSONS } from './data/moduleD4';
 import { MODULE_E_LESSONS } from './data/moduleE';
+import { PART2_MODULES } from './data/part2Registry';
 import { evaluateUnlockedBadges } from './data/stage8';
 import { executePythonGenerator } from './engine/interpreter';
 import { enableFullPythonMode, EngineMode } from './engine/pyodideBridge';
@@ -67,6 +68,7 @@ const ALL_LESSONS = [
   ...MODULE_D3_LESSONS,
   ...MODULE_D4_LESSONS,
   ...MODULE_E_LESSONS,
+  ...PART2_MODULES.filter((m) => m.stageReady).flatMap((m) => m.lessons),
 ];
 
 function parseHashRoute(): ActiveRoute {
@@ -86,7 +88,18 @@ function parseHashRoute(): ActiveRoute {
   if (hash === 'method-match') return { view: 'games-hub', game: 'method-match' };
   if (hash === 'predict-duel') return { view: 'games-hub', game: 'predict-duel' };
   if (hash === 'bug-hunter') return { view: 'games-hub', game: 'bug-hunter' };
-  if (hash === 'capstones') return { view: 'capstones' };
+  if (hash === 'part2-arcade') return { view: 'games-hub', game: 'part2-arcade' };
+  if (hash.startsWith('part2-arcade/')) {
+    return {
+      view: 'games-hub',
+      game: 'part2-arcade',
+      part2GameId: hash.slice('part2-arcade/'.length),
+    };
+  }
+  if (hash === 'daily-challenge') return { view: 'games-hub', game: 'daily-challenge' };
+  if (hash === 'leaderboard') return { view: 'games-hub', game: 'leaderboard' };
+  if (hash === 'market-trader-2') return { view: 'capstones', part: 2 };
+  if (hash === 'capstones') return { view: 'capstones', part: 1 };
   if (hash === 'trophies') return { view: 'trophies' };
   if (hash === 'exercises') return { view: 'exercises' };
   if (hash.startsWith('exercises/')) {
@@ -108,7 +121,15 @@ function parseHashRoute(): ActiveRoute {
 function routeToHash(route: ActiveRoute): string {
   if (route.view === 'lesson') return `#/lesson/${route.lessonId}`;
   if (route.view === 'type-labs') return `#/${route.tab ?? 'conversion-matrix'}`;
-  if (route.view === 'games-hub') return `#/${route.game ?? 'type-sorter'}`;
+  if (route.view === 'games-hub') {
+    if (route.game === 'part2-arcade' && route.part2GameId) {
+      return `#/part2-arcade/${route.part2GameId}`;
+    }
+    return `#/${route.game ?? 'type-sorter'}`;
+  }
+  if (route.view === 'capstones') {
+    return route.part === 2 ? '#/market-trader-2' : '#/capstones';
+  }
   if (route.view === 'exercises') {
     return route.moduleId ? `#/exercises/${route.moduleId}` : '#/exercises';
   }
@@ -546,6 +567,106 @@ export default function App() {
     setProgress((prev) => ({ ...prev, xp: prev.xp + 15 }));
   };
 
+  const handleHubScoreUpdate = (gameId: string, sc: number, xpEarned: number, gameTitle?: string) => {
+    setProgress((prev) => {
+      const alias = (prev.playerAlias ?? 'Lagos Coder').trim() || 'Lagos Coder';
+      const today = new Date().toISOString().slice(0, 10);
+      const nextEntries = gameTitle && sc > 0
+        ? [
+            {
+              id: `${gameId}-${Date.now()}`,
+              playerName: alias,
+              gameId,
+              gameTitle,
+              score: sc,
+              date: today,
+            },
+            ...(prev.leaderboardEntries ?? []),
+          ].slice(0, 50)
+        : prev.leaderboardEntries ?? [];
+      return {
+        ...prev,
+        xp: prev.xp + xpEarned,
+        gameHighScores: {
+          ...prev.gameHighScores,
+          [gameId]: Math.max(prev.gameHighScores[gameId] ?? 0, sc),
+        },
+        leaderboardEntries: nextEntries,
+      };
+    });
+  };
+
+  const handleCompleteDailyChallenge = (dateStr: string, sc: number, xpEarned: number) => {
+    setProgress((prev) => {
+      const existingDates = prev.dailyChallengeDates ?? [];
+      const nextDates = existingDates.includes(dateStr) ? existingDates : [...existingDates, dateStr];
+      const alias = (prev.playerAlias ?? 'Lagos Coder').trim() || 'Lagos Coder';
+      const nextEntries = [
+        {
+          id: `daily-${dateStr}-${Date.now()}`,
+          playerName: alias,
+          gameId: 'daily-challenge',
+          gameTitle: 'Daily 5-Module Challenge',
+          score: sc,
+          date: dateStr,
+        },
+        ...(prev.leaderboardEntries ?? []),
+      ].slice(0, 50);
+      return {
+        ...prev,
+        xp: prev.xp + xpEarned,
+        dailyChallengeDates: nextDates,
+        leaderboardEntries: nextEntries,
+      };
+    });
+  };
+
+  const handleUpdatePlayerAlias = (alias: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      playerAlias: alias,
+    }));
+  };
+
+  const handleCompleteCapstone = (capId: string) => {
+    setProgress((prev) => {
+      if (prev.completedLessons.includes(capId)) return prev;
+      const bonus = capId.startsWith('cap2-') ? 75 : 50;
+      return {
+        ...prev,
+        xp: prev.xp + bonus,
+        completedLessons: [...prev.completedLessons, capId],
+      };
+    });
+  };
+
+  const handleMarkExerciseSolved = (exerciseId: string, xpEarned: number) => {
+    setProgress((prev) => {
+      const existing = prev.exerciseSolvedIds ?? [];
+      if (existing.includes(exerciseId)) return prev;
+      return {
+        ...prev,
+        xp: prev.xp + xpEarned,
+        exerciseSolvedIds: [...existing, exerciseId],
+      };
+    });
+  };
+
+  const handleSaveCheckpointScore = (key: string, pct: number, _total: number, xpEarned: number) => {
+    setProgress((prev) => {
+      const prevScores = prev.checkpointScores ?? {};
+      const nextBest = Math.max(prevScores[key] ?? 0, pct);
+      return {
+        ...prev,
+        xp: prev.xp + xpEarned,
+        checkpointScores: {
+          ...prevScores,
+          [key]: nextBest,
+        },
+      };
+    });
+  };
+
   // Phone swipe between bottom tabs
   const TAB_ORDER: MobileTab[] = ['learn', 'code', 'output', 'memory', 'menu'];
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -799,13 +920,21 @@ export default function App() {
                 onStepForward={handleStepForward}
                 onStepBack={handleStepBack}
                 onRestart={resetTrace}
+                onStop={resetTrace}
                 onSpeedChange={(sp) => updateSettings({ speed: sp })}
                 onSpeakText={(txt) => speak(txt)}
                 onRunSnippet={handleRunCustomSnippet}
                 onSubmitInput={handleSubmitInput}
+                onNavigateRefresher={(ref) => {
+                  if (ref.lessonId) navigate({ view: 'lesson', lessonId: ref.lessonId });
+                  else if (ref.moduleId) navigate({ view: 'teach', moduleId: ref.moduleId });
+                }}
                 isCompleted={progress.completedLessons.includes(activeLesson.id)}
                 onMarkCompleted={markLessonCompleted}
                 onPredictSuccess={awardPredictXP}
+                teachingMode={Boolean(progress.settings.teachingMode)}
+                onOpenSummary={(moduleId) => navigate({ view: 'teach', moduleId })}
+                onOpenExercises={(moduleId) => navigate({ view: 'exercises', moduleId })}
               />
             )}
             {route.view !== 'lesson' && (
@@ -889,34 +1018,23 @@ export default function App() {
             {route.view === 'games-hub' && (
               <GamesHubView
                 initialGame={route.game}
+                initialPart2GameId={route.part2GameId}
                 highScores={progress.gameHighScores}
+                dailyChallengeDates={progress.dailyChallengeDates ?? []}
+                leaderboardEntries={progress.leaderboardEntries ?? []}
+                playerAlias={progress.playerAlias ?? 'Lagos Coder'}
+                onUpdatePlayerAlias={handleUpdatePlayerAlias}
                 onRunInTheatre={handleRunCustomSnippet}
-                onScoreUpdate={(gameId, sc, xp) =>
-                  setProgress((prev) => ({
-                    ...prev,
-                    xp: prev.xp + xp,
-                    gameHighScores: {
-                      ...prev.gameHighScores,
-                      [gameId]: Math.max(prev.gameHighScores[gameId] ?? 0, sc),
-                    },
-                  }))
-                }
+                onScoreUpdate={handleHubScoreUpdate}
+                onCompleteDailyChallenge={handleCompleteDailyChallenge}
               />
             )}
             {route.view === 'capstones' && (
               <CapstonesView
+                initialPart={route.part ?? 1}
                 completedIds={progress.completedLessons}
                 onRunInTheatre={handleRunCustomSnippet}
-                onCompleteCapstone={(capId) =>
-                  setProgress((prev) => {
-                    if (prev.completedLessons.includes(capId)) return prev;
-                    return {
-                      ...prev,
-                      xp: prev.xp + 50,
-                      completedLessons: [...prev.completedLessons, capId],
-                    };
-                  })
-                }
+                onCompleteCapstone={handleCompleteCapstone}
               />
             )}
             {route.view === 'trophies' && <TrophyRoomView progress={progress} />}
@@ -924,6 +1042,8 @@ export default function App() {
               <ExerciseBankView
                 initialModuleId={route.moduleId}
                 teachingMode={Boolean(progress.settings.teachingMode)}
+                persistedSolvedIds={progress.exerciseSolvedIds ?? []}
+                checkpointScores={progress.checkpointScores ?? {}}
                 onRunInTheatre={handleRunCustomSnippet}
                 onAwardXP={(xp) =>
                   setProgress((prev) => ({
@@ -931,6 +1051,8 @@ export default function App() {
                     xp: prev.xp + xp,
                   }))
                 }
+                onMarkSolved={handleMarkExerciseSolved}
+                onSaveCheckpointScore={handleSaveCheckpointScore}
                 onOpenSummary={(moduleId) => navigate({ view: 'teach', moduleId })}
               />
             )}
@@ -1012,13 +1134,21 @@ export default function App() {
                   onStepForward={handleStepForward}
                   onStepBack={handleStepBack}
                   onRestart={resetTrace}
+                  onStop={resetTrace}
                   onSpeedChange={(sp) => updateSettings({ speed: sp })}
                   onSpeakText={(txt) => speak(txt)}
                   onRunSnippet={handleRunCustomSnippet}
                   onSubmitInput={handleSubmitInput}
+                  onNavigateRefresher={(ref) => {
+                    if (ref.lessonId) navigate({ view: 'lesson', lessonId: ref.lessonId });
+                    else if (ref.moduleId) navigate({ view: 'teach', moduleId: ref.moduleId });
+                  }}
                   isCompleted={progress.completedLessons.includes(activeLesson.id)}
                   onMarkCompleted={markLessonCompleted}
                   onPredictSuccess={awardPredictXP}
+                  teachingMode={Boolean(progress.settings.teachingMode)}
+                  onOpenSummary={(moduleId) => navigate({ view: 'teach', moduleId })}
+                  onOpenExercises={(moduleId) => navigate({ view: 'exercises', moduleId })}
                   mobileSubView={mobileTab === 'code' ? 'code' : 'learn'}
                 />
               )}
@@ -1103,34 +1233,23 @@ export default function App() {
               {route.view === 'games-hub' && (
                 <GamesHubView
                   initialGame={route.game}
+                  initialPart2GameId={route.part2GameId}
                   highScores={progress.gameHighScores}
+                  dailyChallengeDates={progress.dailyChallengeDates ?? []}
+                  leaderboardEntries={progress.leaderboardEntries ?? []}
+                  playerAlias={progress.playerAlias ?? 'Lagos Coder'}
+                  onUpdatePlayerAlias={handleUpdatePlayerAlias}
                   onRunInTheatre={handleRunCustomSnippet}
-                  onScoreUpdate={(gameId, sc, xp) =>
-                    setProgress((prev) => ({
-                      ...prev,
-                      xp: prev.xp + xp,
-                      gameHighScores: {
-                        ...prev.gameHighScores,
-                        [gameId]: Math.max(prev.gameHighScores[gameId] ?? 0, sc),
-                      },
-                    }))
-                  }
+                  onScoreUpdate={handleHubScoreUpdate}
+                  onCompleteDailyChallenge={handleCompleteDailyChallenge}
                 />
               )}
               {route.view === 'capstones' && (
                 <CapstonesView
+                  initialPart={route.part ?? 1}
                   completedIds={progress.completedLessons}
                   onRunInTheatre={handleRunCustomSnippet}
-                  onCompleteCapstone={(capId) =>
-                    setProgress((prev) => {
-                      if (prev.completedLessons.includes(capId)) return prev;
-                      return {
-                        ...prev,
-                        xp: prev.xp + 50,
-                        completedLessons: [...prev.completedLessons, capId],
-                      };
-                    })
-                  }
+                  onCompleteCapstone={handleCompleteCapstone}
                 />
               )}
               {route.view === 'trophies' && <TrophyRoomView progress={progress} />}
@@ -1138,6 +1257,8 @@ export default function App() {
                 <ExerciseBankView
                   initialModuleId={route.moduleId}
                   teachingMode={Boolean(progress.settings.teachingMode)}
+                  persistedSolvedIds={progress.exerciseSolvedIds ?? []}
+                  checkpointScores={progress.checkpointScores ?? {}}
                   onRunInTheatre={handleRunCustomSnippet}
                   onAwardXP={(xp) =>
                     setProgress((prev) => ({
@@ -1145,6 +1266,8 @@ export default function App() {
                       xp: prev.xp + xp,
                     }))
                   }
+                  onMarkSolved={handleMarkExerciseSolved}
+                  onSaveCheckpointScore={handleSaveCheckpointScore}
                   onOpenSummary={(moduleId) => navigate({ view: 'teach', moduleId })}
                 />
               )}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Bug,
@@ -18,14 +18,32 @@ import {
   TYPE_SORTER_CARDS,
 } from '../data/stage8';
 import { executePythonGenerator } from '../engine/interpreter';
+import { LocalLeaderboardEntry } from '../types/lab';
 import { CodeEditor } from './CodeEditor';
 
-export type MiniGameId = 'type-sorter' | 'method-match' | 'predict-duel' | 'bug-hunter';
+const Part2GamesArena = lazy(() =>
+  import('./part2/Part2GamesArena').then((m) => ({ default: m.Part2GamesArena }))
+);
+
+export type MiniGameId =
+  | 'type-sorter'
+  | 'method-match'
+  | 'predict-duel'
+  | 'bug-hunter'
+  | 'part2-arcade'
+  | 'daily-challenge'
+  | 'leaderboard';
 
 interface GamesHubViewProps {
   initialGame?: MiniGameId;
+  initialPart2GameId?: string;
   highScores: Record<string, number>;
-  onScoreUpdate: (gameId: MiniGameId, score: number, xpEarned: number) => void;
+  dailyChallengeDates?: string[];
+  leaderboardEntries?: LocalLeaderboardEntry[];
+  playerAlias?: string;
+  onUpdatePlayerAlias?: (alias: string) => void;
+  onScoreUpdate: (gameId: string, score: number, xpEarned: number, gameTitle?: string) => void;
+  onCompleteDailyChallenge?: (dateStr: string, score: number, xpEarned: number) => void;
   onRunInTheatre: (code: string) => void;
 }
 
@@ -62,14 +80,32 @@ function runCodeToEnd(code: string): { output: string; error: string | null } {
 
 export const GamesHubView: React.FC<GamesHubViewProps> = ({
   initialGame = 'type-sorter',
+  initialPart2GameId,
   highScores,
+  dailyChallengeDates = [],
+  leaderboardEntries = [],
+  playerAlias = 'Lagos Coder',
+  onUpdatePlayerAlias,
   onScoreUpdate,
+  onCompleteDailyChallenge,
   onRunInTheatre,
 }) => {
-  const [activeGame, setActiveGame] = useState<MiniGameId>(initialGame);
+  const isPart2Route = (g: MiniGameId) =>
+    g === 'part2-arcade' || g === 'daily-challenge' || g === 'leaderboard';
+  const [hubSection, setHubSection] = useState<'part1' | 'part2'>(() =>
+    isPart2Route(initialGame) ? 'part2' : 'part1'
+  );
+  const [activeGame, setActiveGame] = useState<'type-sorter' | 'method-match' | 'predict-duel' | 'bug-hunter'>(
+    isPart2Route(initialGame) ? 'type-sorter' : (initialGame as 'type-sorter' | 'method-match' | 'predict-duel' | 'bug-hunter')
+  );
 
   useEffect(() => {
-    setActiveGame(initialGame);
+    if (isPart2Route(initialGame)) {
+      setHubSection('part2');
+    } else {
+      setHubSection('part1');
+      setActiveGame(initialGame as 'type-sorter' | 'method-match' | 'predict-duel' | 'bug-hunter');
+    }
   }, [initialGame]);
 
   // 1. TYPE SORTER STATE
@@ -212,11 +248,66 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
               <span>Mini-Games Arcade · Practice with Warm Feedback</span>
             </div>
             <h1 className="text-xl sm:text-2xl font-bold font-display">
-              Python Data Types Mini-Games
+              Python Mini-Games &amp; Arcade
             </h1>
+          </div>
+
+          {/* Part 1 / Part 2 Section Toggle */}
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+            <button
+              type="button"
+              onClick={() => setHubSection('part1')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                hubSection === 'part1'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Part 1 Games (4)
+            </button>
+            <button
+              type="button"
+              onClick={() => setHubSection('part2')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                hubSection === 'part2'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Part 2 Arcade (24) &amp; Daily
+            </button>
           </div>
         </div>
 
+        {hubSection === 'part2' ? (
+          <Suspense
+            fallback={
+              <div className="p-8 text-center text-xs text-[var(--text-muted)]">
+                Loading Part 2 Mini-Games Arena…
+              </div>
+            }
+          >
+            <Part2GamesArena
+              initialSection={
+                initialGame === 'daily-challenge'
+                  ? 'daily'
+                  : initialGame === 'leaderboard'
+                  ? 'leaderboard'
+                  : 'arcade'
+              }
+              initialGameId={initialPart2GameId}
+              highScores={highScores}
+              dailyChallengeDates={dailyChallengeDates}
+              leaderboardEntries={leaderboardEntries}
+              playerAlias={playerAlias}
+              onUpdatePlayerAlias={(alias) => onUpdatePlayerAlias?.(alias)}
+              onScoreUpdate={(gid, gtitle, sc, xp) => onScoreUpdate(gid, sc, xp, gtitle)}
+              onCompleteDailyChallenge={(dt, sc, xp) => onCompleteDailyChallenge?.(dt, sc, xp)}
+              onRunInTheatre={onRunInTheatre}
+            />
+          </Suspense>
+        ) : (
+          <>
         {/* 4-Game Tabs */}
         <div
           role="tablist"
@@ -649,6 +740,8 @@ export const GamesHubView: React.FC<GamesHubViewProps> = ({
               )}
             </div>
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

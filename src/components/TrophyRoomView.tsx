@@ -1,5 +1,5 @@
-import React from 'react';
-import { Award, CheckCircle2, Lock, Trophy } from 'lucide-react';
+import React, { useState } from 'react';
+import { Award, CalendarDays, CheckCircle2, Lock, Trophy } from 'lucide-react';
 import { GAME_LEADERBOARD_META, LAB_BADGES } from '../data/stage8';
 import { UserProgress } from '../types/lab';
 
@@ -8,9 +8,12 @@ interface TrophyRoomViewProps {
 }
 
 export const TrophyRoomView: React.FC<TrophyRoomViewProps> = ({ progress }) => {
+  const [boardTab, setBoardTab] = useState<'part1' | 'part2'>('part1');
   const earnedSet = new Set(progress.badges);
   const level = Math.floor(progress.xp / 100) + 1;
   const levelPct = progress.xp % 100;
+  const visibleGames = GAME_LEADERBOARD_META.filter((g) => (boardTab === 'part1' ? (g.part ?? 1) === 1 : g.part === 2));
+  const dailyCount = progress.dailyChallengeDates?.length ?? 0;
 
   return (
     <div className="h-full min-h-0 panel-scroll bg-[var(--bg-canvas)] text-[var(--text-primary)] p-4 sm:p-6">
@@ -26,10 +29,10 @@ export const TrophyRoomView: React.FC<TrophyRoomViewProps> = ({ progress }) => {
               Badges &amp; Scoreboard
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-secondary)]">
-              Curiosity and effort count alongside scores. Every lesson, lab, and mini-game adds to your local Python record.
+              Curiosity and effort count alongside scores. Every lesson, lab, Daily Challenge, and mini-game adds to your local Python record.
             </p>
           </div>
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 min-w-[200px] space-y-1.5">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 min-w-[220px] space-y-1.5">
             <div className="flex items-center justify-between text-xs font-bold">
               <span>Level {level}</span>
               <span className="font-mono-tabular text-[var(--accent-primary)]">{progress.xp} XP</span>
@@ -37,17 +40,50 @@ export const TrophyRoomView: React.FC<TrophyRoomViewProps> = ({ progress }) => {
             <div className="h-1.5 rounded-full bg-[var(--bg-inset)] overflow-hidden">
               <div className="h-full bg-[var(--accent-primary)]" style={{ width: `${levelPct}%` }} />
             </div>
-            <div className="text-[11px] text-[var(--text-muted)] font-mono-tabular">
-              {progress.streakDays} day streak · {earnedSet.size}/{LAB_BADGES.length} badges
+            <div className="text-[11px] text-[var(--text-muted)] font-mono-tabular flex flex-wrap items-center gap-x-2">
+              <span>{progress.streakDays} day streak</span>
+              <span aria-hidden="true">·</span>
+              <span>{earnedSet.size}/{LAB_BADGES.length} badges</span>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays className="w-3 h-3" />
+                {dailyCount} daily
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Personal Best Scoreboard across all 7 games */}
+        {/* Personal Best Scoreboard across Part 1 (7) and Part 2 (24) games */}
         <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 space-y-3">
-          <h2 className="text-sm font-bold font-display">Personal Best Game Scores</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold font-display">Personal Best Game Scores</h2>
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-hairline)]">
+              <button
+                type="button"
+                onClick={() => setBoardTab('part1')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  boardTab === 'part1'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Part 1 (7 Games)
+              </button>
+              <button
+                type="button"
+                onClick={() => setBoardTab('part2')}
+                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  boardTab === 'part2'
+                    ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-text)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                Part 2 (24 Games)
+              </button>
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {GAME_LEADERBOARD_META.map((g) => {
+            {visibleGames.map((g) => {
               const best = progress.gameHighScores[g.id] ?? 0;
               const pct = Math.min(100, Math.round((best / g.maxTypical) * 100));
               return (
@@ -55,9 +91,11 @@ export const TrophyRoomView: React.FC<TrophyRoomViewProps> = ({ progress }) => {
                   key={g.id}
                   className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2"
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold">{g.title}</span>
-                    <span className="font-mono-tabular font-bold text-[var(--accent-primary)]">{best} pts</span>
+                  <div className="flex items-center justify-between text-xs gap-2">
+                    <span className="font-semibold truncate">
+                      {g.moduleCode ? `${g.moduleCode} · ${g.title}` : g.title}
+                    </span>
+                    <span className="font-mono-tabular font-bold text-[var(--accent-primary)] shrink-0">{best} pts</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-[var(--bg-inset)] overflow-hidden">
                     <div className="h-full bg-[var(--semantic-success)]" style={{ width: `${pct}%` }} />

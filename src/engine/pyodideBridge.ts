@@ -4,6 +4,7 @@ interface PyodideInstance {
   runPythonAsync: (code: string) => Promise<unknown>;
   setStdout: (opts: { batched: (text: string) => void }) => void;
   setStderr: (opts: { batched: (text: string) => void }) => void;
+  loadPackage?: (names: string | string[]) => Promise<void>;
 }
 
 declare global {
@@ -13,6 +14,7 @@ declare global {
 }
 
 let cachedPyodide: PyodideInstance | null = null;
+const loadedPyodidePackages = new Set<string>();
 
 export async function enableFullPythonMode(): Promise<PyodideInstance> {
   if (cachedPyodide) return cachedPyodide;
@@ -37,19 +39,57 @@ export async function enableFullPythonMode(): Promise<PyodideInstance> {
   return cachedPyodide;
 }
 
-export async function runWithPyodide(code: string): Promise<{ stdout: string; stderr: string; error?: string }> {
+export async function ensurePyodidePackages(
+  packages: string[]
+): Promise<{ loaded: string[]; skippedReason?: string }> {
+  if (packages.length === 0) return { loaded: [] };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return {
+      loaded: [],
+      skippedReason: 'You are offline, so optional NumPy/pandas downloads are paused. Using the built-in offline engine instead.',
+    };
+  }
+  try {
+    const pyodide = await enableFullPythonMode();
+    if (!pyodide.loadPackage) {
+      return { loaded: [], skippedReason: 'Package loader not available in this runtime.' };
+    }
+    const missing = packages.filter((p) => !loadedPyodidePackages.has(p));
+    if (missing.length > 0) {
+      await pyodide.loadPackage(missing);
+      missing.forEach((p) => loadedPyodidePackages.add(p));
+    }
+    return { loaded: missing };
+  } catch (err) {
+    return {
+      loaded: [],
+      skippedReason: err instanceof Error ? err.message : 'Could not load extra Pyodide packages while offline.',
+    };
+  }
+}
+
+export async function runWithPyodide(
+  code: string,
+  optionalPackages: string[] = []
+): Promise<{ stdout: string; stderr: string; error?: string; packageNote?: string }> {
   const pyodide = await enableFullPythonMode();
+  let packageNote: string | undefined;
+  if (optionalPackages.length > 0) {
+    const pkgRes = await ensurePyodidePackages(optionalPackages);
+    if (pkgRes.skippedReason) packageNote = pkgRes.skippedReason;
+  }
   let stdout = '';
   let stderr = '';
   pyodide.setStdout({ batched: (t) => { stdout += t + '\n'; } });
   pyodide.setStderr({ batched: (t) => { stderr += t + '\n'; } });
   try {
     await pyodide.runPythonAsync(code);
-    return { stdout, stderr };
+    return { stdout, stderr, packageNote };
   } catch (err) {
     return {
       stdout,
       stderr,
+      packageNote,
       error: err instanceof Error ? err.message : String(err),
     };
   }
