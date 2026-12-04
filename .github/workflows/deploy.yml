@@ -35,6 +35,64 @@ jobs:
         env:
           BASE_PATH: /python-datatype/
 
+      - name: Bundle check
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            function walk(dir) {
+              if (!fs.existsSync(dir)) return [];
+              let out = [];
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) out = out.concat(walk(full));
+                else if (entry.isFile()) out.push({ path: full.replace(/\\/g, "/"), size: fs.statSync(full).size });
+              }
+              return out;
+            }
+            function fmt(bytes) {
+              if (bytes < 1024) return bytes + " B";
+              if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + " KB (" + bytes + " B)";
+              return (bytes / (1024 * 1024)).toFixed(2) + " MB (" + bytes + " B)";
+            }
+            const files = walk("dist");
+            const totalBytes = files.reduce((s, f) => s + f.size, 0);
+            const jsChunks = files.filter(f => f.path.endsWith(".js"));
+            const emptyJs = jsChunks.filter(f => f.size === 0);
+            const hasIndex = fs.existsSync("dist/index.html");
+            const hasManifest = fs.existsSync("dist/manifest.webmanifest") || fs.existsSync("dist/manifest.json");
+            const hasSw = fs.existsSync("dist/sw.js");
+            const top15 = [...files].sort((a, b) => b.size - a.size).slice(0, 15);
+            const lines = [
+              "## Web Bundle Check (`dist/`)",
+              "",
+              "- **Total `dist` size:** " + fmt(totalBytes) + " (" + files.length + " files)",
+              "- **JavaScript chunks:** " + jsChunks.length + (emptyJs.length ? " (**" + emptyJs.length + " empty!**)" : " (all non-empty)"),
+              "- **`index.html`:** " + (hasIndex ? "Exists" : "MISSING"),
+              "- **Manifest (`manifest.webmanifest`):** " + (hasManifest ? "Exists" : "Missing"),
+              "- **Service Worker (`sw.js`):** " + (hasSw ? "Exists" : "Missing"),
+              "",
+              "| # | File | Size |",
+              "| ---: | --- | ---: |",
+              ...top15.map((f, i) => `| ${i + 1} | \`${f.path}\` | ${fmt(f.size)} |`),
+              ""
+            ];
+            const report = lines.join("\n");
+            console.log(report);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n");
+            }
+            if (!hasIndex) {
+              console.error("Bundle check failed: dist/index.html is missing.");
+              process.exit(1);
+            }
+            if (emptyJs.length > 0) {
+              console.error("Bundle check failed: 0-byte JS chunk(s):", emptyJs.map(f => f.path).join(", "));
+              process.exit(1);
+            }
+          '
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
 

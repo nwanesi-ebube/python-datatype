@@ -14,8 +14,21 @@ export default defineConfig(({ command }) => {
         ? envBase
         : './';
 
+  const pkg = JSON.parse(
+    fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8')
+  ) as { name?: string; version?: string };
+  const rawSha = process.env.GITHUB_SHA?.trim();
+  const commitHash = rawSha ? rawSha.slice(0, 7) : 'dev';
+  const buildTime = new Date().toISOString();
+
   return {
     base,
+    define: {
+      __APP_NAME__: JSON.stringify(pkg.name ?? 'python-data-types-lab'),
+      __APP_VERSION__: JSON.stringify(pkg.version ?? '1.0.0'),
+      __BUILD_TIME__: JSON.stringify(buildTime),
+      __GIT_COMMIT__: JSON.stringify(commitHash),
+    },
     plugins: [
       react(),
       tailwindcss(),

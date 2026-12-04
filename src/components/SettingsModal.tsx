@@ -1,13 +1,25 @@
-import React from 'react';
-import { Volume2, VolumeX, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Copy, Volume2, VolumeX, X } from 'lucide-react';
+import { MODULES } from '../data/curriculum';
+import { PART2_MODULES } from '../data/part2Registry';
+import { EngineMode } from '../engine/pyodideBridge';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import { AppearanceSettings, LayoutDensity, TextSize, ThemeId } from '../types/lab';
+import { isTauriDesktop } from '../utils/desktop';
 import { WindowsAppDownload } from './PWAControls';
+
+declare const __APP_NAME__: string;
+declare const __APP_VERSION__: string;
+declare const __BUILD_TIME__: string;
+declare const __GIT_COMMIT__: string;
 
 interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   settings: AppearanceSettings;
   onUpdate: (patch: Partial<AppearanceSettings>) => void;
+  engineMode?: EngineMode;
 }
 
 const THEMES: Array<{ id: ThemeId; label: string; swatch: string; desc: string }> = [
@@ -22,13 +34,167 @@ const THEMES: Array<{ id: ThemeId; label: string; swatch: string; desc: string }
 const TEXT_SIZES: TextSize[] = ['S', 'M', 'L', 'XL'];
 const SPEEDS = [0.5, 1, 1.5, 2, 3];
 
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function measureLocalStorageBytes(): number {
+  if (typeof window === 'undefined' || !window.localStorage) return 0;
+  let total = 0;
+  const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i) ?? '';
+    const v = window.localStorage.getItem(k) ?? '';
+    const combined = k + v;
+    total += encoder ? encoder.encode(combined).length : combined.length * 2;
+  }
+  return total;
+}
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   onClose,
   settings,
   onUpdate,
+  engineMode = 'builtin',
 }) => {
+  const isOnline = useOnlineStatus();
+  const { isInstalled } = usePWAInstall();
+  const [questionCount, setQuestionCount] = useState<number | null>(null);
+  const [storageLabel, setStorageLabel] = useState<string>('Checking…');
+  const [copied, setCopied] = useState(false);
+
+  const registryCounts = useMemo(() => {
+    const moduleCount = MODULES.length + PART2_MODULES.length;
+    const lessonCount =
+      MODULES.reduce((sum, m) => sum + m.lessons.length, 0) +
+      PART2_MODULES.reduce((sum, m) => sum + m.lessons.length, 0);
+    return { moduleCount, lessonCount };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    const loadCounts = async () => {
+      try {
+        const [p1Mod, g1, g2, g3, g4, reviewMod] = await Promise.all([
+          import('../data/moduleSummaries'),
+          import('../data/part2Exercises/group1_m1_m5'),
+          import('../data/part2Exercises/group2_m6_m10'),
+          import('../data/part2Exercises/group3_m11_m15'),
+          import('../data/part2Exercises/group4_m16_m20'),
+          import('../data/part2Exercises/part2Review'),
+        ]);
+        const allBanks = [
+          ...p1Mod.MODULE_EXERCISE_BANKS,
+          ...g1.PART2_GROUP1_BANKS,
+          ...g2.PART2_GROUP2_BANKS,
+          ...g3.PART2_GROUP3_BANKS,
+          ...g4.PART2_GROUP4_BANKS,
+        ];
+        const bankTotal = allBanks.reduce(
+          (sum, b) => sum + b.mcq.length + b.theory.length + b.coding.length + b.debugging.length,
+          0
+        );
+        const total = bankTotal + reviewMod.PART2_FINAL_REVIEW_QUESTIONS.length;
+        if (!cancelled) setQuestionCount(total);
+      } catch {
+        if (!cancelled) setQuestionCount(null);
+      }
+    };
+
+    const loadStorage = async () => {
+      const lsBytes = measureLocalStorageBytes();
+      if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+        try {
+          const est = await navigator.storage.estimate();
+          if (!cancelled) {
+            if (typeof est.usage === 'number' && est.usage > 0) {
+              setStorageLabel(
+                `${formatBytes(est.usage)} (progress: ${formatBytes(lsBytes)})`
+              );
+              return;
+            }
+          }
+        } catch {
+          // Fall back to localStorage size below
+        }
+      }
+      if (!cancelled) {
+        setStorageLabel(formatBytes(lsBytes));
+      }
+    };
+
+    void loadCounts();
+    void loadStorage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const appName = typeof __APP_NAME__ !== 'undefined' ? __APP_NAME__ : 'python-data-types-lab';
+  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0';
+  const buildTimeRaw = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : 'dev';
+  const gitCommit = typeof __GIT_COMMIT__ !== 'undefined' ? __GIT_COMMIT__ : 'dev';
+
+  const platformLabel = isTauriDesktop()
+    ? 'Windows desktop'
+    : isInstalled
+      ? 'Installed web app'
+      : 'Web';
+
+  const pyodideLabel: 'bundled' | 'downloads when online' | 'not available' = isTauriDesktop()
+    ? 'not available'
+    : 'downloads when online';
+
+  const builtinLabel =
+    engineMode === 'pyodide-ready'
+      ? 'Built-in interpreter (active alongside Full Python)'
+      : 'Built-in interpreter (active)';
+
+  const formattedBuildTime =
+    buildTimeRaw === 'dev'
+      ? 'dev'
+      : new Date(buildTimeRaw).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+
+  const countsText = `${registryCounts.moduleCount} modules, ${registryCounts.lessonCount} lessons, ${
+    questionCount !== null ? `${questionCount} questions` : 'counting questions…'
+  }`;
+
+  const handleCopyBuildInfo = async () => {
+    const lines = [
+      `App: ${appName} v${appVersion}`,
+      `Build date: ${formattedBuildTime}`,
+      `Commit: ${gitCommit}`,
+      `Platform: ${platformLabel}`,
+      `Status: ${isOnline ? 'Online' : 'Offline'}`,
+      `Python engine: ${builtinLabel}; Full Python (Pyodide): ${pyodideLabel}`,
+      `Content: ${countsText}`,
+      `Storage used: ${storageLabel}`,
+    ].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(lines);
+      setCopied(true);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = lines;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setCopied(true);
+    }
+    window.setTimeout(() => setCopied(false), 2000);
+  };
 
   return (
     <div
@@ -227,14 +393,75 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
-          {/* About & Offline Desktop App */}
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
-            <div>
-              <div className="text-xs font-semibold">About Python Data Types Lab</div>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
-                Interactive Python simulator with built-in offline execution, local progress saving, and classroom tools.
-              </p>
+          {/* About, Build Info & Offline Desktop App */}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-xs font-semibold">About &amp; Build info</div>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                  Interactive Python simulator with built-in offline execution and local progress saving.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyBuildInfo}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] transition-colors shrink-0"
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3 h-3 text-[var(--semantic-success)]" aria-hidden="true" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3" aria-hidden="true" />
+                    <span>Copy build info</span>
+                  </>
+                )}
+              </button>
             </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] pt-2 border-t border-[var(--border-subtle)]">
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">App &amp; version</dt>
+                <dd className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                  {appName} v{appVersion}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">Build date (UTC)</dt>
+                <dd className="font-mono-tabular text-[var(--text-secondary)]">
+                  {formattedBuildTime}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">Commit</dt>
+                <dd className="font-mono-tabular text-[var(--text-secondary)]">{gitCommit}</dd>
+              </div>
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">Platform</dt>
+                <dd className="font-semibold text-[var(--text-primary)]">{platformLabel}</dd>
+              </div>
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">Connection</dt>
+                <dd className="text-[var(--text-secondary)]">{isOnline ? 'Online' : 'Offline'}</dd>
+              </div>
+              <div className="flex items-baseline justify-between sm:block gap-2">
+                <dt className="text-[var(--text-muted)]">Storage used</dt>
+                <dd className="font-mono-tabular text-[var(--text-secondary)]">{storageLabel}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[var(--text-muted)]">Python engine</dt>
+                <dd className="text-[var(--text-secondary)]">
+                  {builtinLabel} · Full Python (Pyodide): <span className="font-semibold text-[var(--text-primary)]">{pyodideLabel}</span>
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[var(--text-muted)]">Content included</dt>
+                <dd className="font-mono-tabular text-[var(--text-secondary)]">{countsText}</dd>
+              </div>
+            </dl>
+
             <WindowsAppDownload />
           </div>
         </div>

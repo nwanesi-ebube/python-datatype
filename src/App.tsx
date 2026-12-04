@@ -1362,6 +1362,7 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         settings={progress.settings}
         onUpdate={updateSettings}
+        engineMode={engineMode}
       />
 
       {/* Calm Offline Notice & PWA Update Prompt */}
