@@ -33,6 +33,7 @@ import { LAB_BADGES } from '../data/stage8';
 import { UserProgress } from '../types/lab';
 import { exportProgressJSON, parseImportedProgress } from '../utils/storage';
 import { MiniGameId } from './GamesHubView';
+import { WindowsAppDownload } from './PWAControls';
 import { TypeLabTab } from './TypeLabsView';
 
 export type ActiveRoute =
@@ -633,6 +634,7 @@ export const MenuPanel: React.FC<MenuPanelProps> = ({
             className="hidden"
           />
         </div>
+        <WindowsAppDownload compact />
       </div>
     </div>
   );

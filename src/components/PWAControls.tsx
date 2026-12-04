@@ -68,6 +68,87 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
   return null;
 };
 
+export const WINDOWS_RELEASE_URL =
+  'https://github.com/nwanesi-ebube/python-datatype/releases/latest';
+
+function checkShowWindowsDownload(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isTauriDesktop()) return false;
+
+  const isStandalonePWA =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+  if (isStandalonePWA) return false;
+
+  const ua = window.navigator.userAgent || '';
+  const isMobileOrTabletUA =
+    /android|webos|iphone|ipad|ipod|blackberry|iemobile|opera mini|mobile|tablet|silk|kindle|playbook/i.test(
+      ua
+    ) ||
+    (/macintosh/i.test(ua) && (window.navigator.maxTouchPoints ?? 0) > 1);
+  if (isMobileOrTabletUA) return false;
+
+  const isTouchOnly =
+    window.matchMedia('(pointer: coarse)').matches &&
+    !window.matchMedia('(any-pointer: fine)').matches;
+  if (isTouchOnly) return false;
+
+  if (!window.matchMedia('(min-width: 1024px)').matches) return false;
+
+  return true;
+}
+
+interface WindowsAppDownloadProps {
+  compact?: boolean;
+}
+
+export const WindowsAppDownload: React.FC<WindowsAppDownloadProps> = ({ compact = false }) => {
+  const { isInstalled } = usePWAInstall();
+  const [visible, setVisible] = useState<boolean>(() => checkShowWindowsDownload());
+
+  React.useEffect(() => {
+    const update = () => setVisible(checkShowWindowsDownload());
+    update();
+
+    const widthMq = window.matchMedia('(min-width: 1024px)');
+    const standaloneMq = window.matchMedia('(display-mode: standalone)');
+    const pointerMq = window.matchMedia('(pointer: coarse)');
+
+    widthMq.addEventListener('change', update);
+    standaloneMq.addEventListener('change', update);
+    pointerMq.addEventListener('change', update);
+    window.addEventListener('appinstalled', update);
+
+    return () => {
+      widthMq.removeEventListener('change', update);
+      standaloneMq.removeEventListener('change', update);
+      pointerMq.removeEventListener('change', update);
+      window.removeEventListener('appinstalled', update);
+    };
+  }, []);
+
+  if (!visible || isInstalled) return null;
+
+  return (
+    <div className={compact ? 'space-y-1.5 pt-2 border-t border-[var(--border-subtle)]' : 'space-y-1.5'}>
+      <a
+        href={WINDOWS_RELEASE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] transition-colors ${
+          compact ? 'w-full px-2.5 py-2' : 'px-3 py-2'
+        }`}
+      >
+        <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>Get the Windows app</span>
+      </a>
+      <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+        Install on Windows to use the app offline. If Windows shows &apos;Windows protected your PC&apos;, choose More info, then Run anyway.
+      </p>
+    </div>
+  );
+};
+
 interface EngineStatusTextProps {
   engineMode: EngineMode;
   onEnablePyodide: () => void;

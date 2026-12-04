@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { AppearanceSettings, LayoutDensity, TextSize, ThemeId } from '../types/lab';
+import { WindowsAppDownload } from './PWAControls';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -224,6 +225,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span><kbd className="font-mono-tabular font-semibold">← / →</kbd> Step back / forward</span>
               <span><kbd className="font-mono-tabular font-semibold">Ctrl + B / I / J</kbd> Panels</span>
             </div>
+          </div>
+
+          {/* About & Offline Desktop App */}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 space-y-2.5">
+            <div>
+              <div className="text-xs font-semibold">About Python Data Types Lab</div>
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
+                Interactive Python simulator with built-in offline execution, local progress saving, and classroom tools.
+              </p>
+            </div>
+            <WindowsAppDownload />
           </div>
         </div>
       </div>

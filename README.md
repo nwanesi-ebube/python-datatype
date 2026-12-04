@@ -4,6 +4,12 @@ An interactive, animated Python learning simulator built for beginners, secondar
 
 **Live site:** <https://nwanesi-ebube.github.io/python-datatype/>
 
+## Download for Windows
+
+**Get the Windows app (.exe installer):** <https://github.com/nwanesi-ebube/python-datatype/releases/latest>
+
+> Install on Windows to use the app offline. If Windows shows 'Windows protected your PC', choose More info, then Run anyway.
+
 ---
 
 ## Features
@@ -66,7 +72,7 @@ Once loaded once online, all lessons, code editor, exercises, mini-games, and pr
 
 Students who prefer a standalone Windows installer (`.exe`) that installs once and works completely offline without opening a web browser can download it from the GitHub Releases page:
 
-**Download Windows installer:** <https://github.com/nwanesi-ebube/python-datatype/releases>
+**Download Windows installer:** <https://github.com/nwanesi-ebube/python-datatype/releases/latest>
 
 ### How to Install on Windows
 
